@@ -106,3 +106,15 @@ test("Hollow Chess", () => {
   assert.equal(dateOf("Hollow Chess Daily #1: solved in 1:00."), "2026-11-21");
   assert.equal(dateOf("Hollow Chess Daily #4: solved in 1:00."), "2026-11-24");
 });
+
+test("the Mini keeps its printed date as the puzzle, and reads h:mm:ss", () => {
+  assert.deepEqual(p("I solved the 1/3/2024 New York Times Mini Crossword in 0:49!"),
+    { game: "mini", label: "0:49", score: 49, puzzle: "2024-01-03", date: "2024-01-03" });
+  assert.equal(dateOf("I solved the 11/30/2026 New York Times Mini Crossword in 1:02!"), "2026-11-30");
+  assert.deepEqual(p("I solved the 11/29/2026 New York Times Mini Crossword in 1:02:03!"),
+    { game: "mini", label: "1:02:03", score: 3723, puzzle: "2026-11-29", date: "2026-11-29" });
+});
+
+test("Connections: Sports Edition isn't read as NYT Connections", () => {
+  assert.equal(parse("Connections: Sports Edition\nPuzzle #317\n🟨🟨🟨🟨\n🟩🟩🟩🟩\n🟦🟦🟦🟦\n🟪🟪🟪🟪"), null);
+});

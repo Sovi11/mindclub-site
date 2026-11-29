@@ -79,7 +79,8 @@ test("logs a result with the right RPC payload", async () => {
 
 test("already logged is reported, not overwritten", async () => {
   const w = worker({ token: TOKEN, rpc: () => ({ status: 200, body: "exists" }) });
-  assert.equal((await w.send({ type: "share", text: "I solved the 11/12/2026 New York Times Mini Crossword in 0:49!" })).status, "exists");
+  const [y, m, d] = today.split("-").map(Number);
+  assert.equal((await w.send({ type: "share", text: `I solved the ${m}/${d}/${y} New York Times Mini Crossword in 0:49!` })).status, "exists");
 });
 
 test("a revoked key is forgotten", async () => {

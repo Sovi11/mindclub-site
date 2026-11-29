@@ -9,13 +9,14 @@ const dayKey = (d=new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).pa
 const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 const mondayOf = d => addDays(d, -((d.getDay()+6)%7));
 const daysAgo = key => Math.round((new Date(dayKey() + "T12:00") - new Date(key + "T12:00")) / 864e5);
-const prettyDay = key => new Date(key + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" });
+const prettyDay = key => new Date(key + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short",
+  ...(key.slice(0, 4) !== dayKey().slice(0, 4) ? { year:"numeric" } : {}) });
 // Which day a result belongs to: from its puzzle number when we know the game's calendar, else today.
 function resultDay(p){
   const d = puzzleDate(p);
   if(!d) return dayKey();
   const key = dayKey(d);
-  return daysAgo(key) < 0 ? dayKey() : key;   // a "tomorrow" puzzle is a timezone edge: count it today
+  return daysAgo(key) === -1 && !keepsOwnDay(p) ? dayKey() : key;   // a "tomorrow" number is a timezone edge: count it today
 }
 const MAX_BACKFILL = 7;
 // One sample result per game, used for the demo friend.
@@ -39,6 +40,24 @@ const S = {
   mine: [],        // my results, last ~20 weeks
   board: [],       // following_board rows, Monday..today
   challenges: [],  // my_challenges(), last 2 weeks
+  badges: null,    // my_badges(): { best_streak, badges: [{id, earned_on, progress, goal}] }
+};
+// Badges are worked out on the server from all your history; these are their names and icons.
+const BADGES = {
+  first:       ["🎯", "First puzzle", "Log your first result"],
+  streak3:     ["🔥", "On a roll", "Play 3 days in a row"],
+  streak7:     ["🔥", "Week streak", "Play 7 days in a row"],
+  streak30:    ["🌋", "Month streak", "Play 30 days in a row"],
+  streak100:   ["💯", "Centurion", "Play 100 days in a row"],
+  games5:      ["🧭", "Explorer", "Play 5 different games"],
+  games10:     ["🗺️", "Collector", "Play 10 different games"],
+  results50:   ["📚", "Regular", "Log 50 results"],
+  results250:  ["🏛️", "Devotee", "Log 250 results"],
+  wordle2:     ["🍀", "Lucky guess", "Solve Wordle in 2"],
+  perfectconn: ["💎", "Perfect Connections", "Solve Connections with no mistakes"],
+  nohints:     ["🧵", "No hints", "Solve Strands without a hint"],
+  squad:       ["👥", "Squad", "Follow 3 people"],
+  challenger:  ["⚔️", "Challenger", "Send your first challenge"],
 };
 const openRows = new Set();   // Today rows the user expanded
 const todays = id => S.mine.find(r => r.game === id && r.day === dayKey());
@@ -113,6 +132,10 @@ if(urlFollow){
 if(new URLSearchParams(location.search).get("connect") === "extension"){
   local.set("mc-connect-ext", true); history.replaceState(null, "", location.pathname);
 }
+// The "Turn off challenge emails" link in a challenge email. Kept until signed in.
+if(new URLSearchParams(location.search).get("emails") === "off"){
+  local.set("mc-emails-off", true); history.replaceState(null, "", location.pathname);
+}
 
 
 $("authForm").onsubmit = async e => {
@@ -136,11 +159,13 @@ $("authForm").onsubmit = async e => {
 // A link that failed (expired, already used) comes back with an error in the URL.
 const hashErr = new URLSearchParams(location.hash.slice(1)).get("error_description")
              || new URLSearchParams(location.search).get("error_description");
+// Signed out, it shows on the sign-in card; a guest who tried "Keep it with Google" gets it as a toast in the app.
+let authMsg = null;
 if(hashErr){
   $("authNotice").hidden = false;
-  $("authNotice").textContent = /expired|invalid/i.test(hashErr)
+  $("authNotice").textContent = authMsg = /expired|invalid/i.test(hashErr)
     ? "That sign-in link has expired or was already used. Enter your email to get a new one."
-    : /already|exists/i.test(hashErr) ? "That Google account already has a Mindclub account. Sign in with Google instead."
+    : /already|exists/i.test(hashErr) ? "That Google account already has its own Mindclub account. To use it, sign out here and choose Continue with Google. This guest's results won't move over."
     : hashErr;
   history.replaceState(null, "", location.pathname);
 }
@@ -164,9 +189,11 @@ function showAuth(){
 
 async function boot(){
   $("authScreen").hidden = true; $("appScreen").hidden = false;
+  if(authMsg){ const m = authMsg; authMsg = null; setTimeout(() => toast(m, { label: "OK", run(){} }), 1200); }
   await loadAll();
   const h = local.get("mc-follow"), hg = local.get("mc-follow-game");
   if(h && S.profile){ local.set("mc-follow", null); local.set("mc-follow-game", null); if(h !== S.profile.handle) showInvited(h, hg); }
+  if(local.get("mc-emails-off") && S.profile){ local.set("mc-emails-off", null); setChallengeEmails(false); }
   if(local.get("mc-connect-ext")){ local.set("mc-connect-ext", null); setTimeout(connectExtension, 300); }
   else if(!local.get(TOUR_KEY) && S.profile) setTimeout(() => { if(!modalOpen()) openTour(0); }, 400);
 }
@@ -176,7 +203,7 @@ let loadSeq = 0;
 async function loadAll(){
   const since = dayKey(addDays(new Date(), -140));
   const [p, r, pe] = await Promise.all([
-    sb.from("profiles").select("id, display_name, handle, games, on_global").eq("id", S.user.id).single(),
+    sb.from("profiles").select("id, display_name, handle, games, on_global, email_challenges").eq("id", S.user.id).single(),
     sb.from("results").select("game, day, label, score, puzzle, stars, created_at").eq("user_id", S.user.id).gte("day", since),
     sb.rpc("my_people"),
   ]);
@@ -198,14 +225,33 @@ async function loadPeople(){
 async function loadSocial(){
   if(!S.user) return;
   const seq = ++loadSeq;
-  const [b, ch] = await Promise.all([
+  const [b, ch, bd] = await Promise.all([
     sb.rpc("following_board", { p_from: dayKey(mondayOf(new Date())), p_to: dayKey() }),
     sb.rpc("my_challenges"),
+    sb.rpc("my_badges"),
   ]);
   if(seq !== loadSeq) return;   // a newer request has started
   if(!b.error) S.board = b.data || [];
   if(!ch.error) S.challenges = ch.data || [];
+  if(!bd.error && bd.data) setBadges(bd.data);
   render();
+}
+
+// Remembers which badges this browser has already shown, so a new one gets a toast once.
+function setBadges(data){
+  const key = "mc-badges-" + S.user.id;
+  const earned = (data.badges || []).filter(b => b.earned_on && BADGES[b.id]).map(b => b.id);
+  const seen = local.get(key);
+  if(Array.isArray(seen)){
+    const fresh = earned.filter(id => !seen.includes(id));
+    if(fresh.length){
+      const [icon, name] = BADGES[fresh[0]];
+      setTimeout(() => toast(`New badge: ${icon} ${name}${fresh.length > 1 ? ` and ${fresh.length - 1} more` : ""}`,
+        { label: "See badges", run: () => showView("history") }), 2800);
+    }
+  }
+  local.set(key, earned);
+  S.badges = data;
 }
 
 
@@ -368,11 +414,14 @@ function render(){
 function weekBoard(rows = S.board){
   const ids = [S.user.id, ...following().map(p => p.user_id)];
   const st = new Map(ids.map(id => [id, { uid: id, n: nameOf(id), wins: 0, compared: 0, played: 0 }]));
-  const groups = {};
+  const groups = {}, seen = new Set();
   for(const r of rows){
     const s = st.get(r.user_id); if(!s) continue;
+    const key = r.game + "|" + (r.puzzle ?? r.day);
+    if(seen.has(r.user_id + "|" + key)) continue;   // the same puzzle logged on two days counts once
+    seen.add(r.user_id + "|" + key);
     s.played++;
-    if(r.revealed && r.score != null) (groups[r.game + "|" + (r.puzzle ?? r.day)] ||= []).push(r);
+    if(r.revealed && r.score != null) (groups[key] ||= []).push(r);
   }
   for(const rows of Object.values(groups)){
     if(rows.length < 2) continue;
@@ -394,7 +443,7 @@ const WELCOME_KEY = "mc-welcome-done";
 let justNamed = false;
 let lbTab = "friends", lbPer = "week", lbSeq = 0;
 const lbData = { friends: {}, global: {} };
-const lbFrom = per => dayKey(per === "week" ? mondayOf(new Date()) : addDays(new Date(), -29));
+const lbFrom = per => dayKey(per === "today" ? new Date() : per === "week" ? mondayOf(new Date()) : addDays(new Date(), -29));
 
 async function loadBoard(){
   const seq = ++lbSeq, tab = lbTab, per = lbPer;
@@ -418,7 +467,7 @@ function renderBoard(){
   if(!S.user || !S.profile) return;
   document.querySelectorAll("[data-lbtab]").forEach(b => b.classList.toggle("on", b.dataset.lbtab === lbTab));
   document.querySelectorAll("[data-lbper]").forEach(b => b.classList.toggle("on", b.dataset.lbper === lbPer));
-  const per = lbPer === "week" ? "this week" : "over the last 30 days";
+  const per = lbPer === "today" ? "today" : lbPer === "week" ? "this week" : "over the last 30 days";
   $("lbSub").textContent = lbTab === "friends" ? `You and the people you follow, ${per}.` : `Everyone on Mindclub, ${per}.`;
   $("lbHow").textContent = lbTab === "friends"
     ? "A win is the best score on a puzzle at least two of you played. Ties share it. Friends' scores only count on puzzles you played too, so nothing gets spoiled."
@@ -444,6 +493,14 @@ function renderBoard(){
   if(isGuest()) box.innerHTML += `<div class="nofriends bnote">Guests aren't on this board. Add your email or Google to join it.</div>`;
   else box.innerHTML += `<label class="optout"><input type="checkbox" data-act="onglobal" ${S.profile.on_global === false ? "" : "checked"}> Show me on this board</label>`
     + (S.profile.on_global === false ? `<div class="nofriends bnote">You're hidden from everyone else. Only you see your row.</div>` : "");
+}
+
+async function setChallengeEmails(on){
+  const { error } = await sb.from("profiles").update({ email_challenges: on }).eq("id", S.user.id);
+  if(error) return toast("Couldn't save that: " + error.message);
+  S.profile.email_challenges = on;
+  toast(on ? "We'll email you when someone challenges you" : "Challenge emails are off");
+  renderChallenges();
 }
 
 async function setOnGlobal(on){
@@ -508,6 +565,25 @@ function renderChallenges(){
   $("chPanel").hidden = !rail.length;
   $("chPanelN").textContent = waitingMe.length ? `${waitingMe.length} to play` : "";
   $("chRail").innerHTML = rail.map(c => chRow(c, true)).join("");
+
+  // Email accounts can turn off "X challenged you" emails; guests have no address to send to.
+  $("chEmailOpt").hidden = isGuest();
+  $("chEmailOpt").querySelector("input").checked = S.profile?.email_challenges !== false;
+
+  // Waiting challenges show in the tab title, and today's newest one gets a banner on Today.
+  document.title = waitingMe.length ? `(${waitingMe.length}) Mindclub` : "Mindclub";
+  const hidden = local.get("mc-chbar-hidden") || [];
+  const top = waitingMe.find(c => !hidden.includes(c.id));
+  const bar = $("chBar");
+  bar.hidden = !top;
+  if(top){
+    const g = G(top.game) || { name: top.game, url: "#", id: top.game };
+    const when = top.day === dayKey() ? "today's" : "yesterday's";
+    bar.innerHTML = `${avatar(top.other_id, top.other_name)}<div class="itext"><b>⚔️ ${esc(top.other_name)} challenged you to ${when} ${esc(g.name)}</b>
+        <div>${top.note ? `"${esc(top.note)}" · ` : ""}Play it, then paste your result to see who won.${waitingMe.length > 1 ? ` <button class="linkbtn" data-view="challenges">${waitingMe.length - 1} more</button>` : ""}</div></div>
+      <div class="iacts"><a class="btn dark" href="${g.url}" target="_blank" rel="noopener" data-play="${g.id}">Play ${esc(g.name)}</a>
+        <button class="btn ghost" data-act="log">Paste result</button><button class="linkbtn" data-chbarx="${top.id}">Later</button></div>`;
+  }
 }
 
 let chPre = null;   // someone to tick when the challenge box opens from their People row
@@ -679,9 +755,10 @@ $("remForm").onsubmit = e => {
 const shareUrl = game => `${location.origin}${location.pathname}?u=${S.profile.handle}${game ? "&g=" + game : ""}`;
 // Worded so it never looks like a game's own share text (auto-log ignores it).
 function shareText(gameId){
-  const r = todays(gameId), g = G(gameId);
-  return r && r.score != null && r.score < FAIL ? `I got ${r.label} on today's ${g.name}. Think you can beat me?`
-       : `I played today's ${g.name}. Think you can beat me?`;
+  const r = todays(gameId), g = G(gameId), s = streak();
+  const fire = s >= 3 ? ` 🔥 ${s}-day streak.` : "";
+  return r && r.score != null && r.score < FAIL ? `⚔️ I got ${r.label} on today's ${g.name}.${fire} Think you can beat me?`
+       : `⚔️ I played today's ${g.name}.${fire} Think you can beat me?`;
 }
 async function shareResult(gameId){
   const text = shareText(gameId), url = shareUrl(gameId);
@@ -819,6 +896,23 @@ function renderHistory(){
     <td>${G(r.game)?.name || esc(r.game)}${r.puzzle ? ` <span class="gsub">#${esc(r.puzzle)}</span>` : ""}</td><td class="mono">${esc(r.label)}</td>
     <td>${r.stars ? r.stars + "/5" : ""}</td><td class="right"><button class="linkbtn" data-remove="${esc(r.game)}|${r.day}">Remove</button></td></tr>`).join("")
     : `<tr><td colspan="5" class="empty">Nothing logged yet.</td></tr>`;
+  renderBadges();
+}
+
+function renderBadges(){
+  const all = (S.badges?.badges || []).filter(b => BADGES[b.id]);
+  const done = all.filter(b => b.earned_on).sort((a,b) => b.earned_on.localeCompare(a.earned_on));
+  const todo = all.filter(b => !b.earned_on).sort((a,b) => b.progress / b.goal - a.progress / a.goal);
+  $("badgeN").textContent = all.length ? `${done.length} of ${all.length}` : "";
+  $("badges").innerHTML = [...done, ...todo].map(b => {
+    const [icon, name, how] = BADGES[b.id], on = !!b.earned_on;
+    return `<div class="badge ${on ? "on" : ""}" title="${esc(how)}"><span class="bi" aria-hidden="true">${icon}</span>
+      <div><b>${esc(name)}</b><small>${on ? "Earned " + prettyDay(b.earned_on) : b.goal > 1 ? `${b.progress} of ${b.goal} · ${esc(how)}` : esc(how)}</small>
+      ${!on && b.goal > 1 ? `<i class="bprog"><i style="width:${Math.round(b.progress / b.goal * 100)}%"></i></i>` : ""}</div></div>`;
+  }).join("") || `<div class="nofriends">Log a result to start earning badges.</div>`;
+  const best = S.badges?.best_streak || 0;
+  $("streakBest").innerHTML = best || done.length
+    ? `${best > 1 ? `Best streak: ${best} days · ` : ""}<button class="linkbtn" data-view="history">${done.length} badge${done.length === 1 ? "" : "s"}</button>` : "";
 }
 
 /* ================= log modal ================= */
@@ -834,7 +928,8 @@ function onInput(){
   detected = parse($("paste").value);
   detectedDay = detected ? resultDay(detected) : null;
   const ago = detectedDay ? daysAgo(detectedDay) : 0;
-  const tooOld = ago > MAX_BACKFILL;
+  const tooNew = ago < -1;   // later than tomorrow: a typo in the puzzle number
+  const tooOld = ago > MAX_BACKFILL || tooNew;
   const d = $("detect");
   d.classList.toggle("ok", !!detected && !tooOld);
   d.classList.toggle("warn", tooOld);
@@ -845,7 +940,8 @@ function onInput(){
   } else {
     const head = `<b>${G(detected.game).name}${detected.puzzle ? " #" + esc(detected.puzzle) : ""}</b><span class="lbl mono">${esc(detected.label)}</span>`;
     const existing = loggedOn(detected.game, detectedDay);
-    const sub = tooOld ? `That puzzle is from ${prettyDay(detectedDay)}. You can log results from the last ${MAX_BACKFILL} days.`
+    const sub = tooNew ? `That puzzle doesn't come out until ${prettyDay(detectedDay)}. Check the number?`
+      : tooOld ? `That puzzle is from ${prettyDay(detectedDay)}. You can log results from the last ${MAX_BACKFILL} days.`
       : ago > 0 ? `This is ${ago === 1 ? "yesterday's" : prettyDay(detectedDay) + "'s"} puzzle, so it'll be saved to that day.`
       : "";
     const repl = existing && !tooOld ? `This replaces the ${esc(existing.label)} you logged${ago ? " for that day" : " today"}.` : "";
@@ -973,6 +1069,7 @@ document.addEventListener("click", async e => {
   if(d.ptab){ peopleTab = d.ptab; renderPeople(); }
   if(d.lbtab){ lbTab = d.lbtab; loadBoard(); }
   if(d.lbper){ lbPer = d.lbper; loadBoard(); }
+  if(d.chbarx){ local.set("mc-chbar-hidden", [...(local.get("mc-chbar-hidden") || []), d.chbarx].slice(-50)); renderChallenges(); }
   if(d.played){ if(await saveResult({ game:d.played, label:"Played", score:null })) toast(`${G(d.played).name} saved`); }
   if(d.play){ local.set("mc-pending", { game:d.play, at:Date.now() }); setTimeout(render, 300); }
   if(d.remove){ const [g, day] = d.remove.split("|"); removeResult(g, day); }
@@ -989,6 +1086,7 @@ document.addEventListener("click", async e => {
     case "rename": rename(); break;
     case "copylink": copyLink(); break;
     case "onglobal": setOnGlobal(el.checked); break;
+    case "chemails": setChallengeEmails(el.checked); break;
     case "wdone": local.set(WELCOME_KEY, 1); render(); break;
     case "autoon": enableAuto(); break;
     case "exton": connectExtension(); break;
@@ -1012,7 +1110,8 @@ document.addEventListener("click", async e => {
       if(extState() === "connected") window.postMessage({ __mindclubSite: true, type: "disconnect" }, location.origin);
       await sb.auth.signOut();
       ["mc-pending","mc-clip-last","mc-follow"].forEach(k => local.set(k, null));
-      invited = null; found = []; S.people = []; S.board = []; S.challenges = []; S.profile = null;
+      invited = null; found = []; S.people = []; S.board = []; S.challenges = []; S.badges = null; S.profile = null;
+      document.title = "Mindclub: compare Wordle, Connections & Queens scores with friends";
       showView("today");
       break;
     case "retry": loadAll(); break;

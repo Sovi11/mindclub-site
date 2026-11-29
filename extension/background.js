@@ -10,11 +10,13 @@ function resultDay(p) {
   const d = puzzleDate(p);
   if (!d) return dayKey();
   const key = dayKey(d);
-  return daysAgo(key) < 0 ? dayKey() : key;
+  return daysAgo(key) === -1 && !keepsOwnDay(p) ? dayKey() : key;
 }
 
 const siteUrl = C.siteUrl, connectUrl = C.siteUrl + "?connect=extension";
-const isSite = url => { try { return new URL(url).href.startsWith(siteUrl); } catch (e) { return false; } };
+// The same pages bridge.js runs on (manifest.json): the site, its www alias and the old GitHub Pages address.
+const SITE_PREFIXES = [siteUrl, "https://www.mindclub.in/", "https://sovi11.github.io/mindclub-site/"];
+const isSite = url => { try { const h = new URL(url).href; return SITE_PREFIXES.some(p => h.startsWith(p)); } catch (e) { return false; } };
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return;

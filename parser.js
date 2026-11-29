@@ -43,7 +43,7 @@ function parse(raw){
     const n = m[2].toUpperCase(), ok = n !== "X";
     return {game:"wordle", puzzle:m[1].replace(/\D/g,""), label:n+"/6", score: ok ? +n : FAIL};
   }
-  if(/Connections/i.test(t)){
+  if(/Connections/i.test(t) && !/Sports Edition/i.test(t)){   // the Athletic's Sports Edition has its own numbering
     const rows = t.split("\n").map(r => [...r.matchAll(/🟨|🟩|🟦|🟪/gu)].map(x=>x[0])).filter(r => r.length === 4);
     if(rows.length){
       const correct = rows.filter(r => r.every(c => c === r[0])).length, miss = rows.length - correct;
@@ -56,7 +56,15 @@ function parse(raw){
     const h = [...t.matchAll(/💡/gu)].length;
     return {game:"strands", puzzle:m[1].replace(/\D/g,""), label: h ? `${h} hint${h>1?"s":""}` : "No hints", score:h};
   }
-  if(m = t.match(/Mini Crossword in (\d+):(\d{2})/i)) return {game:"mini", label:`${m[1]}:${m[2]}`, score:+m[1]*60 + +m[2]};
+  // The Mini prints its date (an archive puzzle, or tomorrow's, which comes out in the US evening): that date is
+  // the puzzle, so friends in other timezones compare the same crossword. Long times read as h:mm:ss.
+  if(m = t.match(/Mini Crossword in (?:(\d+):)?(\d{1,2}):(\d{2})/i)){
+    const secs = (+m[1] || 0)*3600 + +m[2]*60 + +m[3];
+    const label = m[1] ? `${m[1]}:${m[2].padStart(2,"0")}:${m[3]}` : `${m[2]}:${m[3]}`;
+    const d = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const date = d ? `${d[3]}-${d[1].padStart(2,"0")}-${d[2].padStart(2,"0")}` : undefined;
+    return {game:"mini", label, score:secs, ...(date ? { date, puzzle:date } : {})};
+  }
   // Pips has three levels a day. A harder level ranks above an easier one, then the faster time wins.
   if(m = t.match(/Pips\s*#\s*(\d+)\s+(Easy|Medium|Hard)[^\n]*\n\s*(?:(\d+):)?(\d{1,2}):(\d{2})/i)){
     const level = m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), secs = (+m[3]||0)*3600 + +m[4]*60 + +m[5];
@@ -131,6 +139,11 @@ const EPOCH = { wordle: "2021-06-19", connections: "2023-06-11", strands: "2024-
   quordle: "2022-01-24", octordle: "2022-01-24", waffle: "2022-01-21", worldle: "2022-01-21",
   framed: "2022-03-11", nerdle: "2022-01-19",
   hollowchess: "2026-11-20" };   // Hollow Chess: Daily #1 = 21 Nov 2026 (DAILY_EPOCH in its main.js), new one at 00:00 UTC
+// Games whose new puzzle comes out at 00:00 UTC: their puzzle number is a UTC date, not a local one.
+const UTC_DAY = { hollowchess: true };
+// Whether a "tomorrow" puzzle is really tomorrow's (a printed date, or a UTC-midnight game seen from west of UTC)
+// rather than a numbering edge that should count as today. Used by resultDay on the site and in the extension.
+const keepsOwnDay = p => !!(p.date || UTC_DAY[p.game]);
 function puzzleDate(p){
   if(p.date) return new Date(p.date + "T12:00");   // Globle: the share says which day it was
   const start = EPOCH[p.game];

@@ -481,3 +481,26 @@ select.field{appearance:auto}
   .brow .av{width:28px;height:28px}
   .lbctl{flex-direction:column;align-items:flex-start}
 }
+
+/* Crawlable links to each game's page, under the game chips on the signed-out screen */
+.seolinks{display:flex;flex-wrap:wrap;gap:4px 10px;margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.seolinks a{color:var(--muted);text-decoration:none}
+.seolinks a:hover{color:var(--accent);text-decoration:underline}
+
+
+/* Badges (My history) and best streak (rail) */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.badge{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);opacity:.62}
+.badge.on{opacity:1;background:var(--accent-soft);border-color:transparent}
+.badge .bi{font-size:22px;line-height:1.1;flex:none;filter:grayscale(1)}
+.badge.on .bi{filter:none}
+.badge b{display:block;font-size:14px;line-height:1.3}
+.badge small{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:2px}
+.badge > div{min-width:0;flex:1}
+.bprog{display:block;height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}
+.bprog > i{display:block;height:100%;background:var(--accent)}
+.streakbest{font-size:12.5px;margin:6px 0 2px}
+.streakbest .linkbtn{font-size:12.5px}
+/* "X challenged you" banner on Today */
+.chbar{border-color:var(--pink);background:linear-gradient(0deg,var(--pink-soft),var(--pink-soft)),var(--card)}
+.chbar .itext{flex:1;min-width:220px}
