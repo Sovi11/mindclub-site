@@ -36,3 +36,9 @@ test("homepage JSON-LD parses", () => {
   assert.ok(blocks.length >= 1);
   for (const [, json] of blocks) JSON.parse(json);
 });
+
+test("every public page loads the visit counter", () => {
+  for (const p of ["index.html", "privacy.html", "404.html", "games/index.html", ...GAMES.map(g => `${g.id}/index.html`)]) {
+    assert.match(read(p), /<script src="\/?track\.js\?v=\d+" defer><\/script>/, p);
+  }
+});

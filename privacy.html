@@ -36,11 +36,11 @@
 <main>
   <a class="brand" href="./">mind<span>club</span></a>
   <h1>Privacy</h1>
-  <p class="muted">Covers the Mindclub website and the Mindclub browser extension. Last updated 29 November 2026.</p>
+  <p class="muted">Covers the Mindclub website and the Mindclub browser extension. Last updated 4 December 2026.</p>
 
   <div class="card"><p><b>Short version.</b> Mindclub keeps your puzzle results so you and the people you follow can compare them.
     The extension only reads text that a game page copies when you tap its Share button, and only keeps it if it's a game
-    result. No ads, no analytics, no tracking, and nothing is sold.</p></div>
+    result. No ads, no tracking cookies, and nothing is sold. We only count visits, as daily totals that can't be traced to anyone.</p></div>
 
   <h2>The website</h2>
   <h3>What we store</h3>
@@ -98,6 +98,12 @@
   <p>Disconnect in the extension's popup to forget the key in that browser. <b>Disconnect extension</b> on Mindclub also
     cancels every key for your account. Signing out of Mindclub disconnects the extension in that browser only. Removing the extension deletes what it kept.</p>
 
+  <h3>Visit counts</h3>
+  <p>To know whether anyone finds Mindclub, each page adds 1 to a daily total: which page, which website linked to it
+    (or a campaign tag in the link), and whether someone clicked a sign-in button. That's all. No cookies, no IDs, no IP
+    addresses, and nothing that ties a count to you. Your browser remembers for one session that it already counted a page,
+    so reloading doesn't count twice.</p>
+
   <h2>Where it lives</h2>
   <p>Accounts and results are stored with <a href="https://supabase.com/privacy">Supabase</a> in Mumbai, India. The website
     is served by <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Pages</a>,
@@ -120,5 +126,6 @@
   <p>Open an issue at <a href="https://github.com/Sovi11/mindclub-site/issues">github.com/Sovi11/mindclub-site/issues</a>.
     If this policy changes, the date at the top changes with it.</p>
 </main>
+<script src="/track.js?v=1" defer></script>
 </body>
 </html>
