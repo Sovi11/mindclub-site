@@ -504,3 +504,15 @@ select.field{appearance:auto}
 /* "X challenged you" banner on Today */
 .chbar{border-color:var(--pink);background:linear-gradient(0deg,var(--pink-soft),var(--pink-soft)),var(--card)}
 .chbar .itext{flex:1;min-width:220px}
+
+/* see you tomorrow */
+.donecard{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 16px;margin-bottom:14px;border-color:var(--good)}
+.donecard .sn{font-weight:700;font-size:34px;line-height:1;color:var(--good);min-width:34px;text-align:center}
+.donecard .itext{flex:1 1 260px;font-size:14.5px;line-height:1.45}
+.donecard .muted{font-size:13.5px;color:var(--muted)}
+.donecard .nacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.donecard .nacts .btn{padding:8px 12px;font-size:13px}
+.donecard .nmore{margin-top:10px;font-size:13px;color:var(--muted)}
+.donecard .nmore a{color:var(--ink);font-weight:600}
+.donecard .nclose{margin:0;font-size:12.5px}
+.guestbar.flash{outline:3px solid var(--accent);outline-offset:3px;transition:outline-color .3s}

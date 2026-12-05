@@ -72,9 +72,9 @@ ${extra}
 const foot = `</main>
 <footer class="foot">
   <nav aria-label="Games">${GAMES.map(g => `<a href="/${g.id}/">${esc(g.name)}</a>`).join("")}</nav>
-  <p><a href="/">Mindclub</a> · <a href="/games/">All games</a> · <a href="/privacy.html">Privacy</a> · Free, no ads. Not affiliated with the games' makers.</p>
+  <p><a href="/">Mindclub</a> · <a href="/games/">All games</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · Free, no ads. Not affiliated with the games' makers.</p>
 </footer>
-<script src="/track.js?v=1" defer></script>
+<script src="/track.js?v=2" defer></script>
 </body>
 </html>
 `;
@@ -151,7 +151,7 @@ for (const g of GAMES){
 mkdirSync(new URL("games/", root), { recursive: true });
 writeFileSync(new URL("games/index.html", root), gamesHub());
 
-const urls = [["/", "daily", "1.0"], ["/games/", "weekly", "0.8"], ...GAMES.map(g => [`/${g.id}/`, "monthly", "0.7"]), ["/privacy.html", "yearly", "0.2"]];
+const urls = [["/", "daily", "1.0"], ["/games/", "weekly", "0.8"], ...GAMES.map(g => [`/${g.id}/`, "monthly", "0.7"]), ["/about.html", "yearly", "0.3"], ["/privacy.html", "yearly", "0.2"]];
 writeFileSync(new URL("sitemap.xml", root), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(([p, f, pr]) => `  <url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join("\n")}

@@ -21,6 +21,9 @@
     } catch(e){}
   };
 
+  // The app reports a few things itself (a result logged, nudge buttons), tagged with this visit's source.
+  window.mcCount = send;
+
   // Signed-in people opening the app count as "return", not as new visits.
   let signedIn = false;
   try { signedIn = Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch(e){}

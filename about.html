@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Mindclub</title>
+<meta name="description" content="What Mindclub is, who it is for, and how to get in touch. A free, ad-free site to compare daily puzzle scores with friends, without spoilers.">
+<link rel="canonical" href="https://mindclub.in/about.html">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f5f8fb; --card:#ffffff; --ink:#0d1b2a; --muted:#64748b; --line:#e2e8f0; --accent:#0891b2; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --bg:#071321; --card:#0c1c2f; --ink:#e6f0fa; --muted:#8197ad; --line:#17293e; --accent:#38d4f2; }
+  }
+  :root[data-theme="dark"]{ --bg:#071321; --card:#0c1c2f; --ink:#e6f0fa; --muted:#8197ad; --line:#17293e; --accent:#38d4f2; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:720px;margin:0 auto;padding:48px 16px 80px}
+  .brand{font:700 26px 'Pixelify Sans',monospace;text-decoration:none;color:var(--ink);text-shadow:-1px 0 rgba(232,69,127,.45),1px 0 rgba(8,145,178,.45)}
+  .brand span{color:var(--accent)}
+  h1{font:700 38px/1.1 Inter,sans-serif;letter-spacing:-.03em;margin:28px 0 6px}
+  h2{font:650 21px/1.25 Inter,sans-serif;letter-spacing:-.01em;margin:40px 0 10px}
+  h3{font-size:16px;margin:22px 0 4px}
+  p,li{color:var(--ink)}
+  .muted{color:var(--muted)}
+  ul{padding-left:20px}
+  li{margin:4px 0}
+  a{color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0}
+  .card p{margin:0}
+  code{font-size:.92em;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+  form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+  textarea,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+  textarea{min-height:120px;resize:vertical}
+  button{font:600 15px Inter,sans-serif;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:11px 18px;cursor:pointer;align-self:flex-start}
+  button:disabled{opacity:.5;cursor:default}
+  .note{font-size:13.5px;color:var(--muted)}
+  .ok{color:#15803d;font-weight:600}
+  .err{color:#b91c1c}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="./">mind<span>club</span></a>
+  <h1>About Mindclub</h1>
+  <p class="muted">A free site for people who play daily puzzles with friends.</p>
+
+  <div class="card"><p><b>What it is.</b> You play Wordle, Connections, Queens and other daily puzzles where you
+    always do. Tap Share in the game and paste the result into Mindclub, or let the Chrome extension log it for you.
+    Follow friends by their @handle and you see who won today, with a friend's score hidden until you've played the
+    same puzzle.</p></div>
+
+  <h2>Why it exists</h2>
+  <p>Daily puzzle scores usually end up pasted into a group chat, where they get buried and someone spoils the answer.
+    Mindclub keeps everyone's results in one place, ranks them, keeps your streak, and never shows you a score for a
+    puzzle you haven't done yet.</p>
+
+  <h2>Who makes it</h2>
+  <p>Mindclub is a small independent project by one developer. It's free, has no ads, and doesn't sell data. It isn't
+    affiliated with the New York Times, LinkedIn or any of the games' makers. See the <a href="privacy.html">privacy page</a>
+    for exactly what's stored.</p>
+
+  <h2>Games</h2>
+  <p>Wordle, Connections, Strands, the Mini, Pips, Queens, Tango, Zip, Pinpoint, Crossclimb, Mini Sudoku, Quordle,
+    Octordle, Waffle, Worldle, Globle, Framed, Nerdle, Krillion and Hollow Chess. <a href="games/">See them all</a>.
+    Missing one? Suggest it from the Games page in the app, or send a message below.</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Questions, bugs, a game whose share text doesn't log, or ideas: send a message here. No account needed.
+    Add an email only if you want a reply.</p>
+  <form id="fb">
+    <textarea id="fbMsg" maxlength="2000" required placeholder="Your message"></textarea>
+    <input id="fbReply" type="email" maxlength="200" placeholder="Email for a reply (optional)" autocomplete="email">
+    <button type="submit" id="fbSend">Send message</button>
+    <div class="note" id="fbNote">Messages go straight to the developer and are never shown publicly.</div>
+  </form>
+
+  <p style="margin-top:40px"><a href="./">Open Mindclub</a> · <a href="games/">All games</a> · <a href="privacy.html">Privacy</a></p>
+</main>
+<script>
+document.getElementById("fb").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = document.getElementById("fbMsg").value.trim(), reply = document.getElementById("fbReply").value.trim();
+  const note = document.getElementById("fbNote"), btn = document.getElementById("fbSend");
+  if(msg.length < 3){ note.className = "note err"; note.textContent = "Write a little more first."; return; }
+  btn.disabled = true;
+  try {
+    const r = await fetch("https://kuiyymiwzsjiwgsgcxqk.supabase.co/rest/v1/rpc/send_feedback", {
+      method: "POST", headers: { apikey: "sb_publishable_0CJotFQiEuc-w1M7ibBj2Q_bDFdw8jj", "Content-Type": "application/json" },
+      body: JSON.stringify({ p_message: msg, p_reply_to: reply || null }) });
+    if(!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "failed");
+    document.getElementById("fb").reset();
+    note.className = "note ok"; note.textContent = "Thanks, your message was sent.";
+    window.mcCount?.("feedback");
+  } catch(err) {
+    note.className = "note err";
+    note.textContent = /too many/.test(err.message) ? "Lots of messages right now. Try again in a little while." : "Couldn't send. Check your connection and try again.";
+  }
+  btn.disabled = false;
+});
+</script>
+<script src="/track.js?v=2" defer></script>
+</body>
+</html>

@@ -258,8 +258,10 @@ function setBadges(data){
 async function saveResult(r, day = dayKey()){
   const row = { user_id: S.user.id, game: r.game, day, label: r.label, score: r.score ?? null,
                 puzzle: r.puzzle || null, stars: r.stars || null, updated_at: new Date().toISOString() };
+  const isNew = !loggedOn(r.game, day);
   const { error } = await sb.from("results").upsert(row, { onConflict: "user_id,game,day" });
   if(error){ toast("Couldn't save: " + error.message); return false; }
+  if(isNew) window.mcCount?.("log");
   S.mine = S.mine.filter(x => !(x.game === row.game && x.day === row.day)).concat({ ...row, created_at: new Date().toISOString() });
   if(local.get("mc-pending")?.game === r.game) local.set("mc-pending", null);
   await loadSocial();   // reveals friends' scores for this game
@@ -400,6 +402,7 @@ function render(){
 
   renderInvite();
   renderStreak(s);
+  renderNudge(s);
   renderChallenges();
   renderPeople();
   renderBoard();
@@ -749,7 +752,42 @@ $("remForm").onsubmit = e => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   $("remBg").classList.remove("open");
   toast("Open the downloaded file to add the reminder to your calendar");
+  render();
 };
+
+/* ================= see you tomorrow =================
+   Right after you log today, a card says what keeps the streak going and offers a reminder, home screen,
+   saving a guest account, and the other games still open today. "Not now" hides it until tomorrow. */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if(S.profile) render(); });
+function renderNudge(s){
+  const el = $("doneCard"), today = dayKey();
+  const mine = S.mine.filter(r => r.day === today);
+  if(!mine.length || local.get("mc-nudge-day") === today){ el.hidden = true; return; }
+  const last = [...mine].sort((a,b) => (b.created_at || "").localeCompare(a.created_at || ""))[0];
+  const g = G(last.game), others = shownGames().filter(x => !todays(x.id)).slice(0, 3);
+  const remSet = local.get("mc-rem-time"), canHome = !standalone() && (installEvt || TOUCH);
+  el.hidden = false;
+  el.innerHTML = `<div class="sn serif">${s || 1}</div>
+    <div class="itext"><b>${g ? esc(g.name) + " logged. " : ""}${s <= 1 ? "Your streak starts today." : `That's a ${s}-day streak.`}</b>
+      <div class="muted">${s <= 1 ? "Log any game tomorrow to make it 2 days." : "Log any game tomorrow to keep it going."}${isGuest() ? " Guest accounts only live in this browser, so save yours to keep your streak." : ""}</div>
+      <div class="nacts">
+        ${remSet ? `<span class="gsub">Daily reminder set for ${esc(remSet)}</span>` : `<button class="btn dark" data-act="nudgeremind">Remind me tomorrow</button>`}
+        ${isGuest() ? `<button class="btn ghost" data-act="nudgekeep">Save my account</button>` : ""}
+        ${canHome ? `<button class="btn ghost" data-act="nudgehome">Add to home screen</button>` : ""}
+      </div>
+      ${others.length ? `<div class="nmore">Still to play today: ${others.map(o => `<a href="${o.url}" target="_blank" rel="noopener" data-play="${o.id}" data-nudgeplay="1">${esc(o.name)}</a>`).join(" · ")}</div>` : ""}
+    </div>
+    <button class="linkbtn nclose" data-act="nudgeclose">Not now</button>`;
+}
+async function nudgeHome(){
+  window.mcCount?.("nudge_home");
+  if(installEvt){ installEvt.prompt(); installEvt = null; return render(); }
+  toast(IOS ? "Tap the Share button at the bottom of Safari, then Add to Home Screen."
+            : "Open your browser's menu (the three dots), then Add to Home screen.");
+}
 
 /* ================= share a result ================= */
 const shareUrl = game => `${location.origin}${location.pathname}?u=${S.profile.handle}${game ? "&g=" + game : ""}`;
@@ -1071,7 +1109,7 @@ document.addEventListener("click", async e => {
   if(d.lbper){ lbPer = d.lbper; loadBoard(); }
   if(d.chbarx){ local.set("mc-chbar-hidden", [...(local.get("mc-chbar-hidden") || []), d.chbarx].slice(-50)); renderChallenges(); }
   if(d.played){ if(await saveResult({ game:d.played, label:"Played", score:null })) toast(`${G(d.played).name} saved`); }
-  if(d.play){ local.set("mc-pending", { game:d.play, at:Date.now() }); setTimeout(render, 300); }
+  if(d.play){ local.set("mc-pending", { game:d.play, at:Date.now() }); setTimeout(render, 300); if(d.nudgeplay) window.mcCount?.("nudge_play"); }
   if(d.remove){ const [g, day] = d.remove.split("|"); removeResult(g, day); }
   if(d.star){ stars = stars === +d.star ? 0 : +d.star; drawStars(); }
   if(d.fill){ $("paste").value = SAMPLES[d.fill]; onInput(); }
@@ -1098,6 +1136,10 @@ document.addEventListener("click", async e => {
     case "googlekeep": signInGoogle(true); break;
     case "dropinvite": invited = null; inviteGame = null; render(); break;
     case "remind": openRemind(); break;
+    case "nudgeremind": window.mcCount?.("nudge_remind"); openRemind(); break;
+    case "nudgekeep": window.mcCount?.("nudge_keep"); $("guestBar").scrollIntoView({ behavior: "smooth", block: "center" }); $("guestBar").classList.add("flash"); setTimeout(() => $("guestBar").classList.remove("flash"), 1600); break;
+    case "nudgehome": nudgeHome(); break;
+    case "nudgeclose": local.set("mc-nudge-day", dayKey()); render(); break;
     case "closerem": $("remBg").classList.remove("open"); break;
     case "tour": openTour(0); break;
     case "tournext": tourGo(1); break;
