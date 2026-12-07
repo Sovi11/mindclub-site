@@ -1120,6 +1120,7 @@ document.addEventListener("click", async e => {
     case "closech": closeCh(); break;
     case "challenge": openChallenge(""); break;
     case "pasteclip": { let t = ""; try { t = await navigator.clipboard.readText(); } catch(err) {} openModal(t); break; }
+    case "backskip": local.set("mc-pending", null); render(); window.mcCount?.("back_skip"); break;
     case "backplayed": { const g = local.get("mc-pending")?.game; if(g && await saveResult({ game:g, label:"Played", score:null })) toast(`${G(g).name} saved`); break; }
     case "rename": rename(); break;
     case "copylink": copyLink(); break;

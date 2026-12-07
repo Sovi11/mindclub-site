@@ -516,3 +516,11 @@ select.field{appearance:auto}
 .donecard .nmore a{color:var(--ink);font-weight:600}
 .donecard .nclose{margin:0;font-size:12.5px}
 .guestbar.flash{outline:3px solid var(--accent);outline-offset:3px;transition:outline-color .3s}
+
+/* Back-from-a-game banner: two choices */
+.dropzone .backacts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+.dropzone .backacts .btn{margin-left:0}
+
+.back .btn.ghost{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 45%,transparent)}
+.back .btn.ghost:hover{border-color:var(--bg)}
+
