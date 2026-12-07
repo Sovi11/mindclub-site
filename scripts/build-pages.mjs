@@ -84,7 +84,7 @@ function gamePage(g){
   const sample = sampleFor(g);
   const others = GAMES.filter(o => o.id !== g.id);
   const title = `${long} with friends: compare scores, no spoilers | Mindclub`;
-  const desc = `Compare your daily ${long} results with friends. See who won today, keep a streak, and challenge friends to beat your score, without spoilers. Free.`;
+  const desc = `Compare your daily ${long} results with friends. See who won today, keep a streak, and challenge friends to beat your score, without spoilers.`;
   const faq = [
     [`How do I compare ${long} scores with friends?`, `Play ${long}, tap its Share button, and paste the result into Mindclub, or install the Mindclub Chrome extension and it logs the result for you. Follow your friends by their @handle and you'll see a ranked board for every puzzle you both played.`],
     [`Will I see my friends' ${long} answers before I play?`, `No. A friend's score stays hidden until you've logged the same puzzle yourself, so nobody spoils it for you.`],
@@ -104,7 +104,7 @@ function gamePage(g){
   <div class="gicon" style="background:${g.color}">${esc(g.sym)}</div>
   <h1>${esc(long)} with friends</h1>
   <p class="lede">${esc(what)} Mindclub keeps your ${esc(long)} results next to your friends', shows who won today, and never spoils a puzzle you haven't played.</p>
-  <div class="cta"><a class="btn primary" href="/">Compare ${esc(long)} scores, free</a><a class="btn ghost" href="${esc(g.url)}" rel="noopener" target="_blank">Play ${esc(g.name)}</a></div>
+  <div class="cta"><a class="btn primary" href="/">Compare ${esc(long)} scores</a><a class="btn ghost" href="${esc(g.url)}" rel="noopener" target="_blank">Play ${esc(g.name)}</a></div>
   <p class="note">No sign-up needed to try it. Works with ${GAMES.length} daily games.</p>
 </section>
 <section>
