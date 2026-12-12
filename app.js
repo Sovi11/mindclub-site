@@ -194,8 +194,13 @@ async function boot(){
   const h = local.get("mc-follow"), hg = local.get("mc-follow-game");
   if(h && S.profile){ local.set("mc-follow", null); local.set("mc-follow-game", null); if(h !== S.profile.handle) showInvited(h, hg); }
   if(local.get("mc-emails-off") && S.profile){ local.set("mc-emails-off", null); setChallengeEmails(false); }
-  if(local.get("mc-connect-ext")){ local.set("mc-connect-ext", null); setTimeout(connectExtension, 300); }
-  else if(!local.get(TOUR_KEY) && S.profile) setTimeout(() => { if(!modalOpen()) openTour(0); }, 400);
+  // Came from the landing demo with their own result: open the log box with it, instead of the tour.
+  const demoPaste = local.get("mc-demo-paste");
+  if(demoPaste && S.profile){ local.set("mc-demo-paste", null); setTimeout(() => openModal(demoPaste), 300); }
+  else if(local.get("mc-connect-ext")){ local.set("mc-connect-ext", null); setTimeout(connectExtension, 300); }
+  // The tour is for brand-new accounts only: under a day old with nothing logged. Browser storage alone isn't enough,
+  // since Brave can clear it on close and a new device starts empty. "How it works" still opens it any time.
+  else if(!local.get(TOUR_KEY) && S.profile && isNewAccount()) setTimeout(() => { if(!modalOpen()) openTour(0); }, 400);
 }
 
 /* ================= data ================= */
@@ -1014,6 +1019,86 @@ async function saveDetected(){
 }
 
 $("gameChips").innerHTML = GAMES.map(g => `<span class="chip">${iconHtml(g)}${esc(g.name)}</span>`).join("");
+
+/* ================= landing demo =================
+   Paste a real result (or pick a sample) and see it ranked against two demo friends, whose scores stay
+   hidden until you've "played". Nothing is saved; "Save it" starts a guest account and opens the log box
+   with the pasted text, so the first result is one tap away. */
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const plural = (n, w, ws = w + "s") => `${n} ${n === 1 ? w : ws}`;
+// A demo friend's result for the same puzzle, a bit better (dir -1) or a bit worse (dir 1), in that game's format.
+function demoFriend(p, dir){
+  const s = p.score, failed = s >= FAIL;
+  const steps = (n, best, worst, label, failLabel) => {          // small whole-number scores, lower is better
+    // Nobody beats a perfect result: then both friends do a bit worse, so you win.
+    const v = failed ? (dir < 0 ? worst : worst + 1) : n <= best ? n + (dir < 0 ? 1 : 2) : dir < 0 ? n - 1 : n + 1;
+    return v > worst ? { label: failLabel, score: FAIL } : { label: label(v), score: v };
+  };
+  const scale = t => Math.max(5, Math.round(dir < 0 ? t * 0.8 : t * 1.3 + 3));
+  switch(p.game){
+    case "wordle": case "worldle": case "nerdle": case "framed": return steps(s, 1, 6, v => `${v}/6`, "X/6");
+    case "connections": return steps(s, 0, 3, v => v ? plural(v, "mistake") : "Perfect", "Failed");
+    case "strands": return steps(s, 0, 9, v => v ? plural(v, "hint") : "No hints", "Failed");
+    case "pinpoint": return steps(s, 1, 5, v => plural(v, "guess", "guesses"), "Failed");
+    case "globle": { const v = Math.max(1, dir < 0 ? s - 2 : s + 3); return { label: plural(v, "guess", "guesses"), score: v }; }
+    case "waffle": { const st = failed ? -1 : -s, v = dir < 0 ? Math.min(5, st + 1) : st - 1;
+                     return v < 0 ? { label: "Failed", score: FAIL } : { label: `${v}/5 ★`, score: -v }; }
+    case "krillion": { const v = Math.round(-s * (dir < 0 ? 1.15 : 0.85)); return { label: `${v} pts`, score: -v }; }
+    case "quordle": case "octordle": { const v = failed ? (dir < 0 ? 30 : FAIL) : Math.max(4, s + (dir < 0 ? -2 : 3));
+                     return v >= FAIL ? { label: "Failed", score: FAIL } : { label: `Score ${v}`, score: v }; }
+    case "pips": { const lvl = Math.floor(s / 100000), t = scale(s % 100000);
+                   return { label: `${p.label.split(" ")[0]} ${mmss(t)}`, score: lvl * 100000 + t }; }
+    case "hollowchess": { const clean = s < 100000, t = scale(s % 100000);
+                          return { label: mmss(t) + (clean ? " · first try" : ""), score: (clean ? 0 : 100000) + t }; }
+    default: { const t = scale(s); return { label: mmss(t), score: t }; }   // the Mini, Queens, Tango, Zip, Crossclimb, Mini Sudoku
+  }
+}
+let demoSample = false, demoCounted = false;
+function renderDemo(){
+  const raw = $("demoPaste").value.trim(), p = raw ? parse(raw) : null, g = p && G(p.game);
+  const friend = ([name, color], extra = "") => `<div class="av" style="background:${color}">${name[0]}</div>${name}${extra}`;
+  const head = (gm, sub, mine = "") => `<div class="dhead">${iconHtml(gm)}<div><div class="gname">${esc(gm.name)}</div><div class="gsub">${sub}</div></div>${mine}</div>`;
+  const box = $("demoBoard");
+  if(!raw){
+    box.innerHTML = head(G("wordle"), "NYT · 2 friends played today")
+      + `<div class="drow"><span class="rank">·</span>${friend(["Maya", "#3e8fb0"])}<span class="res hid">hidden</span></div>`
+      + `<div class="drow"><span class="rank">·</span>${friend(["Sam", "#8a5cc2"])}<span class="res hid">hidden</span></div>`
+      + `<div class="dnote">Their scores stay hidden until you've played the same puzzle. Paste yours to see who won.</div>`;
+    return;
+  }
+  if(!g){
+    box.innerHTML = `<div class="dnote warn">Couldn't read that as a game result. Try a sample above, or paste the exact text your game's Share button copies.</div>`;
+    return;
+  }
+  if(!demoCounted){ demoCounted = true; window.mcCount?.("demo_try"); }
+  const people = [{ name: "You", me: true, label: p.label, score: p.score },
+                  { name: "Maya", color: "#3e8fb0", ...demoFriend(p, -1) },
+                  { name: "Sam", color: "#8a5cc2", ...demoFriend(p, 1) }]
+    .sort((a, b) => a.score - b.score || (a.me ? -1 : b.me ? 1 : 0));
+  people.forEach(x => x.rank = 1 + people.filter(o => o.score < x.score).length);
+  const me = people.find(x => x.me), best = people[0], tied = people.filter(x => x.rank === 1).length > 1;
+  const verdict = me.rank === 1 && !tied ? `You won today's ${g.name}. Now see if your real friends can beat it.`
+    : me.rank === 1 ? `You tied for first. Your friends might break the tie.`
+    : `${best.name} won (${best.label}). Think your friends can do better than you?`;
+  box.innerHTML = head(g, `Your result vs 2 demo friends`, `<span class="mine">${esc(p.label)}</span>`)
+    + people.map(x => `<div class="drow ${x.me ? "me" : ""} ${x.rank === 1 ? "best" : ""} reveal"><span class="rank">${x.rank}</span>`
+      + (x.me ? `<div class="av" style="background:var(--ink);color:var(--bg)">Y</div>You` : friend([x.name, x.color]))
+      + `<span class="res">${esc(x.label)}</span></div>`).join("")
+    + `<div class="dch">${esc(verdict)}</div>`
+    + `<div class="dacts"><button class="btn primary" type="button" data-demosave>${demoSample ? "Start with my own results" : "Save this and add my friends"}</button>
+       <span class="muted">No sign-up needed.</span></div>`;
+}
+$("demoPaste").addEventListener("input", () => { demoSample = false; renderDemo(); });
+$("demoCard").addEventListener("click", e => {
+  const s = e.target.closest("[data-demo]");
+  if(s){ $("demoPaste").value = SAMPLES[s.dataset.demo] || ""; demoSample = true; renderDemo(); return; }
+  if(e.target.closest("[data-demosave]")){
+    window.mcCount?.("demo_save");
+    if(!demoSample) local.set("mc-demo-paste", $("demoPaste").value.trim());
+    signInGuest();
+  }
+});
+renderDemo();
 $("keyHint").textContent = KEYV;
 if(TOUCH){
   document.querySelector("#dropzone b").textContent = "Copied a result? Tap Paste";
@@ -1382,4 +1467,5 @@ function tourGo(d){
   tourAt += d; paintTour();
 }
 function endTour(){ local.set(TOUR_KEY, true); $("tourBg").classList.remove("open"); }
+const isNewAccount = () => !S.mine.length && Date.now() - new Date(S.user?.created_at || 0) < 864e5;
 $("tourBg").onclick = e => { if(e.target.id === "tourBg") endTour(); };

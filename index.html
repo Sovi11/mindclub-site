@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=35">
+<link rel="stylesheet" href="styles.css?v=37">
 </head>
 <body>
 
@@ -46,6 +46,18 @@
     <h1>mind<span>club</span></h1>
     <div class="heroinvite" id="heroInvite" hidden></div>
     <p class="tagline">Your daily puzzles, with friends. Log Wordle, Connections, Strands, Queens and more in one place, see how your friends did, and challenge them to beat you.</p>
+    <!-- Live demo: paste a real result (or pick a sample) and see it ranked against two demo friends. -->
+    <div class="democard live" id="demoCard">
+      <label class="dtry" for="demoPaste"><b>Try it with today's result</b>
+        <span>Paste the text from your game's Share button. It stays in your browser.</span></label>
+      <textarea id="demoPaste" rows="3" spellcheck="false" placeholder="Wordle 1,989 3/6&#10;&#10;⬛🟨⬛⬛⬛&#10;🟩🟩🟩🟩🟩"></textarea>
+      <div class="dsamples"><span>Or try a sample:</span>
+        <button type="button" class="chip" data-demo="Wordle">Wordle</button>
+        <button type="button" class="chip" data-demo="Connections">Connections</button>
+        <button type="button" class="chip" data-demo="Queens">Queens</button>
+        <button type="button" class="chip" data-demo="Mini">The Mini</button></div>
+      <div id="demoBoard" aria-live="polite"></div>
+    </div>
     <div class="cta">
       <button class="btn primary big" id="guestBtn" data-act="guest" type="button">Try it now</button>
       <a class="btn ghost big" href="#signin" data-act="toemail">Sign in</a>
@@ -53,13 +65,7 @@
     <div class="ctanote">No sign-up needed to try it. Free, no ads.</div>
     <div class="notice err" id="guestNotice" hidden></div>
 
-    <div class="democard" aria-hidden="true">
-      <div class="dhead"><div class="gicon" style="background:#6aaa64">W</div><div><div class="gname">Wordle</div><div class="gsub">NYT · 2 of 3 you follow played</div></div><span class="mine">4/6</span></div>
-      <div class="drow best"><span class="rank">1</span><div class="av" style="background:#3e8fb0">M</div>Maya<span class="res">3/6</span></div>
-      <div class="drow me"><span class="rank">2</span><div class="av" style="background:var(--ink);color:var(--bg)">Y</div>You<span class="res">4/6</span></div>
-      <div class="drow"><span class="rank">3</span><div class="av" style="background:#8a5cc2">S</div>Sam<span class="res">5/6</span></div>
-      <div class="dch">Maya challenged you and won, 3/6 vs 4/6</div>
-    </div>
+
 
     <div class="points">
       <div><b>Log in seconds</b><span>Tap Share in the game, then Paste here. Or install the <a href="https://chromewebstore.google.com/detail/mindclub/mbjkoedlkpmpnnkhfnbdiopgcekjojam" target="_blank" rel="noopener">Chrome extension</a> and it logs itself.</span></div>
@@ -399,9 +405,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=35"></script>
-<script src="parser.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="config.js?v=37"></script>
+<script src="parser.js?v=37"></script>
+<script src="app.js?v=37"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

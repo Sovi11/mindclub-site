@@ -524,3 +524,25 @@ select.field{appearance:auto}
 .back .btn.ghost{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 45%,transparent)}
 .back .btn.ghost:hover{border-color:var(--bg)}
 
+
+/* Landing demo: paste a result, see it ranked against demo friends */
+.democard.live{max-width:440px;display:flex;flex-direction:column;gap:10px}
+.democard .dtry{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.democard .dtry span{color:var(--muted);font-size:13px}
+.democard textarea{width:100%;resize:vertical;min-height:64px;font:13px/1.45 'JetBrains Mono',monospace;color:var(--ink);background:var(--soft);
+  border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.democard textarea:focus{outline:none;border-color:var(--accent);background:var(--card)}
+.democard .dsamples{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.democard .dsamples .chip{cursor:pointer;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.democard .dsamples .chip:hover{border-color:var(--accent);color:var(--accent)}
+#demoBoard:empty{display:none}
+#demoBoard{border-top:1px dashed var(--line);padding-top:10px}
+.democard .drow .res.hid{color:transparent;text-shadow:0 0 7px var(--muted);user-select:none}
+.democard .drow.reveal{animation:demoin .35s ease-out both}
+.democard .drow.reveal:nth-child(3){animation-delay:.08s}
+.democard .drow.reveal:nth-child(4){animation-delay:.16s}
+@keyframes demoin{from{opacity:0;transform:translateY(4px)}}
+.democard .dnote{margin-top:10px;font-size:13px;color:var(--muted)}
+.democard .dnote.warn{margin-top:0;color:var(--pink)}
+.democard .dacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;font-size:13px}
+@media (prefers-reduced-motion: reduce){ .democard .drow.reveal{animation:none} }
