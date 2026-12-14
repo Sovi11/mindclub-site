@@ -260,7 +260,13 @@ function setBadges(data){
 }
 
 
+// Score-attack games keep your best run of the day in each mode: a worse run doesn't replace it.
+const keepsBest = (r, day) => { const old = loggedOn(r.game, day);
+  return !!(r.mode && old && old.score != null && r.score != null && old.puzzle === forDay(r, day).puzzle && r.score >= old.score) && old; };
 async function saveResult(r, day = dayKey()){
+  const best = keepsBest(r, day);
+  if(best){ toast(`Kept your best ${G(r.game).name} today: ${best.label}`); return "kept"; }
+  r = forDay(r, day);
   const row = { user_id: S.user.id, game: r.game, day, label: r.label, score: r.score ?? null,
                 puzzle: r.puzzle || null, stars: r.stars || null, updated_at: new Date().toISOString() };
   const isNew = !loggedOn(r.game, day);
@@ -317,7 +323,14 @@ function render(){
   const p = pending && !todays(pending.game) && Date.now() - pending.at < 6*3600e3 && G(pending.game) ? pending : null;
   $("backBanner").classList.toggle("show", !!p);
   if(p) $("backTitle").textContent = `Back from ${G(p.game).name}?`;
-  $("backHint").textContent = extState() === "connected"
+  const typed = p && G(p.game).typed;
+  $("backType").hidden = !typed;
+  if(typed) $("backType").dataset.typed = p.game;
+  const bp = document.querySelector('[data-act="backplayed"]');
+  bp.classList.toggle("primary", !typed); bp.classList.toggle("ghost", !!typed);
+  $("backHint").textContent = typed
+    ? (p.game === "zetamac" && extState() === "connected" ? "The extension logs your score when the game ends. Or type it:" : `Type your score, like “${typed}”.`)
+    : extState() === "connected"
     ? "Tap Share in the game. The extension logs it."
     : autoOn() ? "Tap Share in the game. It logs itself when you come back to this tab."
     : TOUCH ? "Tap Share in the game, then tap Paste here." : `Tap Share in the game, then press ${KEYV} here.`;
@@ -336,7 +349,9 @@ function render(){
   $("games").innerHTML = ordered.length ? ordered.map(g => {
     const mine = todays(g.id);
     const rows = S.board.filter(r => r.day === today && r.game === g.id && r.user_id !== S.user.id)
-      .map(r => ({ uid: r.user_id, name: nameOf(r.user_id), label: r.revealed ? r.label : "hidden", score: r.score }));
+      .map(r => ({ uid: r.user_id, name: nameOf(r.user_id), score: r.score,
+        // Score-attack games only compare the same mode: a friend on another mode shows which one, not a score.
+        label: r.revealed ? r.label : mine && g.typed && r.puzzle ? `${MODE_NAMES[r.puzzle.split(" ")[1]] || "other"} mode` : "hidden" }));
     if(g.id === demo) rows.push({ uid: "demo", name: "Demo friend", demo: true,
       label: mine ? DEMO[g.id].label : "hidden", score: mine ? DEMO[g.id].score : null });
     let people = rows;
@@ -379,8 +394,8 @@ function render(){
           ${mine && g.id === demo ? `<div class="demonote">That's how it works with real friends: their score shows once you've played too.
             <span><button class="linkbtn" data-view="people">Find friends</button> · <button class="linkbtn" data-act="copylink">Copy your link</button> · <button class="linkbtn" data-act="hidedemo">Hide demo</button></span></div>` : ""}
         </div>
-        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button><button class="linkbtn" data-act="log">Change</button><button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
-               : `<div class="cardfoot"><button class="btn ghost" data-act="log">Paste result</button><button class="btn ghost" data-played="${g.id}">I played, no score</button></div>`}
+        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button><button class="linkbtn" data-act="log"${g.typed ? ` data-typed="${g.id}"` : ""}>Change</button><button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
+               : `<div class="cardfoot">${g.typed ? `<button class="btn ghost" data-act="log" data-typed="${g.id}">Type your score</button>` : `<button class="btn ghost" data-act="log">Paste result</button>`}<button class="btn ghost" data-played="${g.id}">I played, no score</button></div>`}
       </div>
     </article>`;
   }).join("") : `<div class="nomatch">No game called "${esc(q)}" yet.<button class="linkbtn" data-view="games">Suggest it</button></div>`;
@@ -936,7 +951,7 @@ function renderHistory(){
 
   const rows = [...S.mine].sort((a,b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at));
   $("histRows").innerHTML = rows.length ? rows.map(r => `<tr><td>${new Date(r.day + "T12:00").toLocaleDateString(undefined,{day:"numeric",month:"short"})}</td>
-    <td>${G(r.game)?.name || esc(r.game)}${r.puzzle ? ` <span class="gsub">#${esc(r.puzzle)}</span>` : ""}</td><td class="mono">${esc(r.label)}</td>
+    <td>${G(r.game)?.name || esc(r.game)}${r.puzzle && !G(r.game)?.typed ? ` <span class="gsub">#${esc(r.puzzle)}</span>` : ""}</td><td class="mono">${esc(r.label)}</td>
     <td>${r.stars ? r.stars + "/5" : ""}</td><td class="right"><button class="linkbtn" data-remove="${esc(r.game)}|${r.day}">Remove</button></td></tr>`).join("")
     : `<tr><td colspan="5" class="empty">Nothing logged yet.</td></tr>`;
   renderBadges();
@@ -979,7 +994,7 @@ function onInput(){
   if(!detected){
     d.innerHTML = $("paste").value.trim()
       ? `Couldn't recognise that text. If it's from a game Mindclub doesn't have yet, <button class="linkbtn" data-view="games">suggest it</button>.`
-      : "Paste a result above.";
+      : "Paste a result above. For Puzzle Rush or Zetamac, type your score, like “Zetamac 62”.";
   } else {
     const head = `<b>${G(detected.game).name}${detected.puzzle ? " #" + esc(detected.puzzle) : ""}</b><span class="lbl mono">${esc(detected.label)}</span>`;
     const existing = loggedOn(detected.game, detectedDay);
@@ -987,7 +1002,9 @@ function onInput(){
       : tooOld ? `That puzzle is from ${prettyDay(detectedDay)}. You can log results from the last ${MAX_BACKFILL} days.`
       : ago > 0 ? `This is ${ago === 1 ? "yesterday's" : prettyDay(detectedDay) + "'s"} puzzle, so it'll be saved to that day.`
       : "";
-    const repl = existing && !tooOld ? `This replaces the ${esc(existing.label)} you logged${ago ? " for that day" : " today"}.` : "";
+    const best = !tooOld && keepsBest(detected, detectedDay);
+    const repl = best ? `Your best today is ${esc(best.label)}, so that stays.`
+      : existing && !tooOld ? `This replaces the ${esc(existing.label)} you logged${ago ? " for that day" : " today"}.` : "";
     d.innerHTML = `<div class="dhead">${head}</div>${sub || repl ? `<div class="dnote">${[sub, repl].filter(Boolean).join(" ")}</div>` : ""}`;
   }
   $("save").disabled = !detected || tooOld;
@@ -1010,7 +1027,9 @@ async function saveDetected(){
   if(!detected || $("save").disabled) return;
   $("save").disabled = true;
   const d = detected, day = detectedDay || dayKey();
-  if(await saveResult({ ...d, stars }, day)){
+  const saved = await saveResult({ ...d, stars }, day);
+  if(saved === "kept") closeModal();
+  else if(saved){
     closeModal();
     toast(`${G(d.game).name} logged${day === dayKey() ? "" : " for " + prettyDay(day)}`,
           day === dayKey() ? { label: "Share", run: () => shareResult(d.game) } : null);
@@ -1044,6 +1063,8 @@ function demoFriend(p, dir){
     case "waffle": { const st = failed ? -1 : -s, v = dir < 0 ? Math.min(5, st + 1) : st - 1;
                      return v < 0 ? { label: "Failed", score: FAIL } : { label: `${v}/5 ★`, score: -v }; }
     case "krillion": { const v = Math.round(-s * (dir < 0 ? 1.15 : 0.85)); return { label: `${v} pts`, score: -v }; }
+    case "puzzlerush": case "zetamac": { const v = Math.max(1, Math.round(-s * (dir < 0 ? 1.12 : 0.85)) + (dir < 0 ? 1 : -1));
+                     return { label: `${v} · ${MODE_NAMES[p.mode]}`, score: -v }; }
     case "quordle": case "octordle": { const v = failed ? (dir < 0 ? 30 : FAIL) : Math.max(4, s + (dir < 0 ? -2 : 3));
                      return v >= FAIL ? { label: "Failed", score: FAIL } : { label: `Score ${v}`, score: v }; }
     case "pips": { const lvl = Math.floor(s / 100000), t = scale(s % 100000);
@@ -1199,7 +1220,7 @@ document.addEventListener("click", async e => {
   if(d.star){ stars = stars === +d.star ? 0 : +d.star; drawStars(); }
   if(d.fill){ $("paste").value = SAMPLES[d.fill]; onInput(); }
   switch(d.act){
-    case "log": openModal(); break;
+    case "log": openModal(G(d.typed)?.name ? G(d.typed).name + " " : ""); break;
     case "closemodal": closeModal(); break;
     case "closeask": closeAsk(); break;
     case "closech": closeCh(); break;

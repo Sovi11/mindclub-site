@@ -23,7 +23,7 @@
 <meta name="twitter:image" content="https://mindclub.in/og.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://mindclub.in/#website","url":"https://mindclub.in/","name":"Mindclub","description":"Compare your daily puzzle scores with friends, without spoilers.","inLanguage":"en"},
-{"@type":"WebApplication","@id":"https://mindclub.in/#app","name":"Mindclub","url":"https://mindclub.in/","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Log Wordle, Connections, Strands, Queens, Zip and 15 more daily puzzles. Follow friends, see who won today without spoilers, keep a streak and challenge them.","image":"https://mindclub.in/og.png"},
+{"@type":"WebApplication","@id":"https://mindclub.in/#app","name":"Mindclub","url":"https://mindclub.in/","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Log Wordle, Connections, Strands, Queens, Zip and 15 more daily puzzles, plus Chess.com Puzzle Rush and Zetamac. Follow friends, see who won today without spoilers, keep a streak and challenge them.","image":"https://mindclub.in/og.png"},
 {"@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"How do I compare Wordle scores with friends?","acceptedAnswer":{"@type":"Answer","text":"Tap Share in Wordle and paste the result into Mindclub, or install the Mindclub Chrome extension to log it automatically. Follow friends by @handle and you'll see who won each puzzle."}},
 {"@type":"Question","name":"Will I see my friends' answers before I play?","acceptedAnswer":{"@type":"Answer","text":"No. A friend's score stays hidden until you've logged the same puzzle yourself."}},
@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=37">
+<link rel="stylesheet" href="styles.css?v=38">
 </head>
 <body>
 
@@ -78,7 +78,7 @@
       <a href="/queens/">Queens</a> <a href="/tango/">Tango</a> <a href="/zip/">Zip</a> <a href="/pips/">Pips</a> <a href="/pinpoint/">Pinpoint</a>
       <a href="/crossclimb/">Crossclimb</a> <a href="/minisudoku/">Mini Sudoku</a> <a href="/quordle/">Quordle</a> <a href="/octordle/">Octordle</a>
       <a href="/waffle/">Waffle</a> <a href="/worldle/">Worldle</a> <a href="/globle/">Globle</a> <a href="/framed/">Framed</a> <a href="/nerdle/">Nerdle</a>
-      <a href="/krillion/">Krillion</a> <a href="/hollowchess/">Hollow Chess</a> · <a href="/games/">All games</a>
+      <a href="/krillion/">Krillion</a> <a href="/hollowchess/">Hollow Chess</a> <a href="/puzzlerush/">Puzzle Rush</a> <a href="/zetamac/">Zetamac</a> · <a href="/games/">All games</a>
     </nav>
     <a class="privlink" href="privacy.html">Privacy</a>
   </section>
@@ -202,7 +202,7 @@
 
       <div class="dropzone back" id="backBanner">
         <div><b id="backTitle">Back from Wordle?</b><div class="muted" id="backHint">Tap Share in the game, then paste here.</div></div>
-        <div class="backacts"><button class="btn primary" data-act="backplayed">I played, no score</button><button class="btn ghost" data-act="backskip">Didn't play</button></div>
+        <div class="backacts"><button class="btn primary" id="backType" data-act="log" hidden>Type your score</button><button class="btn primary" data-act="backplayed">I played, no score</button><button class="btn ghost" data-act="backskip">Didn't play</button></div>
       </div>
 
       <div class="dropzone" id="dropzone">
@@ -405,9 +405,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=37"></script>
-<script src="parser.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script src="config.js?v=38"></script>
+<script src="parser.js?v=38"></script>
+<script src="app.js?v=38"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

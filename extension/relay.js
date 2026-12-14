@@ -21,7 +21,8 @@
     const name = `${r.game} ${r.label}`;
     const [title, body, link] = {
       saved:         [`${name} logged`, "Friends who played today can see it now.", ["Open Mindclub", r.siteUrl]],
-      exists:        [`${r.game} is already logged`, `Mindclub keeps your first result for ${r.day === r.today ? "today" : r.day}.`, ["Open Mindclub", r.siteUrl]],
+      exists:        [`${r.game} is already logged`, r.best ? `Mindclub keeps your best ${r.game} run of the day in each mode.`
+                       : `Mindclub keeps your first result for ${r.day === r.today ? "today" : r.day}.`, ["Open Mindclub", r.siteUrl]],
       not_connected: [`${name}: not logged`, r.revoked ? "This browser was disconnected from Mindclub." : "Connect the extension to log results.", ["Connect", r.connectUrl]],
       old:           [`${name}: not logged`, "That's an older puzzle. Log it on the site instead.", ["Open Mindclub", r.siteUrl]],
       error:         [`${name}: not logged`, r.message || "Something went wrong.", ["Open Mindclub", r.siteUrl]],

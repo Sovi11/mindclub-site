@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const ctx = vm.createContext({});
-vm.runInContext(readFileSync(new URL("../parser.js", import.meta.url), "utf8") + "; this.P = { GAMES, SAMPLES, FAIL, parse, puzzleDate };", ctx);
-const { GAMES, SAMPLES, FAIL, parse, puzzleDate } = ctx.P;
+vm.runInContext(readFileSync(new URL("../parser.js", import.meta.url), "utf8") + "; this.P = { GAMES, SAMPLES, FAIL, parse, puzzleDate, forDay };", ctx);
+const { GAMES, SAMPLES, FAIL, parse, puzzleDate, forDay } = ctx.P;
 const p = t => { const r = parse(t); return r && { game: r.game, label: r.label, score: r.score, puzzle: r.puzzle ?? null, date: r.date ?? null }; };
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dateOf = t => ymd(puzzleDate(parse(t)));
@@ -117,4 +117,35 @@ test("the Mini keeps its printed date as the puzzle, and reads h:mm:ss", () => {
 
 test("Connections: Sports Edition isn't read as NYT Connections", () => {
   assert.equal(parse("Connections: Sports Edition\nPuzzle #317\n🟨🟨🟨🟨\n🟩🟩🟩🟩\n🟦🟦🟦🟦\n🟪🟪🟪🟪"), null);
+});
+
+// Neither game shares text with a score (Chess.com shares a link and an image, Zetamac has no share),
+// so these are typed by hand, or written by the extension from Zetamac's end screen.
+test("Puzzle Rush: typed score, mode defaults to 5 minutes", () => {
+  const m = t => { const r = parse(t); return r && [r.game, r.mode, r.label, r.score]; };
+  assert.deepEqual(m("Puzzle Rush 36"), ["puzzlerush", "5min", "36 · 5 min", -36]);
+  assert.deepEqual(m("Puzzle Rush 5 min 36"), ["puzzlerush", "5min", "36 · 5 min", -36]);
+  assert.deepEqual(m("puzzle rush 3 min: 28"), ["puzzlerush", "3min", "28 · 3 min", -28]);
+  assert.deepEqual(m("I got 41 on Puzzle Rush survival"), ["puzzlerush", "survival", "41 · Survival", -41]);
+  assert.deepEqual(m("Puzzle Rush 3 strikes 22"), ["puzzlerush", "survival", "22 · Survival", -22]);
+  assert.deepEqual(m("Puzzle Rush 5 minute: 30 https://www.chess.com/puzzles/rush/someone/7SPa7Q"), ["puzzlerush", "5min", "30 · 5 min", -30]);
+  assert.equal(parse("Puzzle Rush"), null);
+  assert.ok(parse("Puzzle Rush 40").score < parse("Puzzle Rush 30").score, "more puzzles ranks first");
+});
+
+test("Zetamac: typed score or its end screen, length defaults to 120s", () => {
+  const m = t => { const r = parse(t); return r && [r.game, r.mode, r.label, r.score]; };
+  assert.deepEqual(m("Zetamac 62"), ["zetamac", "120s", "62 · 120s", -62]);
+  assert.deepEqual(m("zetamac 45 60s"), ["zetamac", "60s", "45 · 60s", -45]);
+  assert.deepEqual(m("Zetamac 2 min 50"), ["zetamac", "120s", "50 · 120s", -50]);
+  assert.deepEqual(m("Zetamac 62 · custom"), ["zetamac", "custom", "62 · custom", -62]);
+  assert.deepEqual(m("Zetamac 71 · 120s"), ["zetamac", "120s", "71 · 120s", -71]);   // as the extension writes it
+  assert.deepEqual(m("Score: 58\nTry again\nchange settings"), ["zetamac", "120s", "58 · 120s", -58]);
+  assert.equal(parse("Zetamac"), null);
+});
+
+test("score-attack games use the day and mode as the puzzle", () => {
+  assert.equal(forDay(parse("Zetamac 62"), "2026-12-14").puzzle, "2026-12-14 120s");
+  assert.equal(forDay(parse("Puzzle Rush 3 min 20"), "2026-12-14").puzzle, "2026-12-14 3min");
+  assert.equal(forDay(parse("Wordle 1,606 3/6"), "2026-12-14").puzzle, "1606", "other games keep their number");
 });

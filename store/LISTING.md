@@ -101,3 +101,4 @@ Approved and live (Unlisted) on 24 Nov 2026, v1.1.0: https://chromewebstore.goog
 Item ID `mbjkoedlkpmpnnkhfnbdiopgcekjojam`. The site links to it (`EXT_URL` in app.js, landing page in index.html).
 v1.2.0 (Hollow Chess, new look) adds the hollowchess.com site, so its host-permission justification above now names it.
 To ship an update: bump `version` in extension/manifest.json, run `pwsh store/build.ps1`, upload the zip under Package, submit.
+v1.3.0 (Zetamac) adds arithmetic.zetamac.com: zetamac.js reads the score from the end screen when a game ends (Zetamac has no Share button) and logs it like a share. Host-permission justification: "Reads your Zetamac score when a game ends, to log it to your Mindclub account."

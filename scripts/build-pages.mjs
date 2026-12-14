@@ -32,6 +32,8 @@ const ABOUT = {
   framed:      ["Name the movie from up to six frames.", "Fewer frames rank higher. A miss ranks below every solve.", "Framed"],
   nerdle:      ["Guess the hidden maths equation in six tries.", "Fewer guesses rank higher. A miss ranks below every solve.", "Nerdle"],
   hollowchess: ["Solve the daily puzzle from Hollow Chess, the chess variant where you can move the board's squares.", "A first-try solve ranks first, then the faster time.", "Hollow Chess"],
+  puzzlerush:  ["Solve as many chess puzzles as you can against the clock on Chess.com, in 3 minutes, 5 minutes or Survival.", "Your best run of the day counts, and more puzzles rank higher. You're only ranked against friends who played the same mode that day.", "Chess.com Puzzle Rush"],
+  zetamac:     ["Answer as many quick arithmetic problems as you can in two minutes, the mental maths drill traders use.", "Your best run of the day counts, and more correct answers rank higher. You're only ranked against friends who played the same length that day (120 seconds by default).", "Zetamac"],
 };
 const sampleFor = g => SAMPLES[g.name] ?? SAMPLES[g.name.replace(/^The /, "")] ?? null;
 for (const g of GAMES) if (!ABOUT[g.id]) throw new Error(`scripts/build-pages.mjs: add ABOUT.${g.id}`);
@@ -86,7 +88,9 @@ function gamePage(g){
   const title = `${long} with friends: compare scores, no spoilers | Mindclub`;
   const desc = `Compare your daily ${long} results with friends. See who won today, keep a streak, and challenge friends to beat your score, without spoilers.`;
   const faq = [
-    [`How do I compare ${long} scores with friends?`, `Play ${long}, tap its Share button, and paste the result into Mindclub, or install the Mindclub Chrome extension and it logs the result for you. Follow your friends by their @handle and you'll see a ranked board for every puzzle you both played.`],
+    [`How do I compare ${long} scores with friends?`, g.typed
+      ? `Play ${long}, then type your score into Mindclub, like "${g.typed}".${g.id === "zetamac" ? " With the Mindclub Chrome extension, your Zetamac score logs itself when the game ends." : ""} Follow your friends by their @handle and you'll see who had the best run today.`
+      : `Play ${long}, tap its Share button, and paste the result into Mindclub, or install the Mindclub Chrome extension and it logs the result for you. Follow your friends by their @handle and you'll see a ranked board for every puzzle you both played.`],
     [`Will I see my friends' ${long} answers before I play?`, `No. A friend's score stays hidden until you've logged the same puzzle yourself, so nobody spoils it for you.`],
     [`How does Mindclub rank ${long}?`, rank],
     ["Is Mindclub free?", "Yes. It's free with no ads, and you can try it as a guest without signing up."],
@@ -111,14 +115,15 @@ function gamePage(g){
   <h2>How it works</h2>
   <ol class="steps">
     <li><b>Play ${esc(g.name)}</b> as usual${g.by ? ` on ${esc(g.by)}` : ""}.</li>
-    <li><b>Log your result.</b> Tap Share in the game and paste it into Mindclub, or let the Chrome extension log it when you tap Share.</li>
+    <li><b>Log your result.</b> ${g.typed ? `Type your score into Mindclub, like <code>${esc(g.typed)}</code>.${g.id === "zetamac" ? " Or let the Chrome extension log it when the game ends." : ""}`
+      : "Tap Share in the game and paste it into Mindclub, or let the Chrome extension log it when you tap Share."}</li>
     <li><b>See who won.</b> Follow friends by @handle. Each puzzle gets a ranked board, and there's a weekly leaderboard across every game.</li>
   </ol>
 </section>
 <section>
   <h2>How Mindclub ranks ${esc(long)}</h2>
   <p>${esc(rank)} Ties share the win. Your friends' results only count against yours on puzzles you both played.</p>
-  ${sample ? `<p>A ${esc(long)} share looks like this, and Mindclub reads it straight from your clipboard:</p><pre class="share">${esc(sample)}</pre>` : ""}
+  ${sample && !g.typed ? `<p>A ${esc(long)} share looks like this, and Mindclub reads it straight from your clipboard:</p><pre class="share">${esc(sample)}</pre>` : ""}
 </section>
 <section>
   <h2>Questions</h2>

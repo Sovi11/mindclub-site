@@ -44,11 +44,12 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 async function handleShare(text) {
-  const p = parse(text);
+  let p = parse(text);
   const g = p && G(p.game);
   if (!g) return null;                                   // not a game result: ignore silently
   const day = resultDay(p), today = dayKey();
-  const base = { game: g.name, label: p.label, color: g.color, day, today, siteUrl, connectUrl };
+  p = forDay(p, day);                                    // Puzzle Rush, Zetamac: the day and mode are the "puzzle"
+  const base = { game: g.name, label: p.label, color: g.color, day, today, siteUrl, connectUrl, best: !!p.mode };
 
   const { token } = await chrome.storage.local.get("token");
   if (!token) return { ...base, status: "not_connected" };

@@ -22,6 +22,10 @@ const GAMES = [
   {id:"framed", name:"Framed", sym:"F", color:"#5b5b66", by:"framed.wtf", url:"https://framed.wtf/"},
   {id:"nerdle", name:"Nerdle", sym:"N", color:"#7d4fb0", by:"nerdlegame.com", url:"https://www.nerdlegame.com/"},
   {id:"hollowchess", name:"Hollow Chess", sym:"Hc", color:"#1f7a72", by:"hollowchess.com", url:"https://hollowchess.com/#daily"},
+  // Score-attack games with no daily puzzle and no share text: you type your score ("typed" is the example).
+  // Your best run of the day counts, ranked against friends who played the same mode that day.
+  {id:"puzzlerush", name:"Puzzle Rush", sym:"Pr", color:"#5d9948", by:"Chess.com", url:"https://www.chess.com/puzzles/rush", typed:"Puzzle Rush 5 min 36"},
+  {id:"zetamac", name:"Zetamac", sym:"Ze", color:"#b5443b", by:"zetamac.com", url:"https://arithmetic.zetamac.com/", typed:"Zetamac 62"},
 ];
 const G = id => GAMES.find(g => g.id === id);
 
@@ -34,6 +38,8 @@ const SAMPLES = {
   Zip:"Zip #250 | 0:18 🏁",
   Pips:"Pips #1501 Hard 🔴\n2:14",
   Krillion:"Krillion #120 🦐\n430\n\n🦐🐙🐟🦑🐠🐳🦐",
+  "Puzzle Rush":"Puzzle Rush 5 min 36",
+  Zetamac:"Zetamac 62",
 };
 
 function parse(raw){
@@ -124,6 +130,27 @@ function parse(raw){
     const n = m[2].toUpperCase();
     return {game:"nerdle", puzzle:m[1], label:n+"/6", score: n === "X" ? FAIL : +n};
   }
+  // Chess.com Puzzle Rush shares only a link and an image, so the score is typed: "Puzzle Rush 36",
+  // "Puzzle Rush 3 min 28", "puzzle rush survival 41". No mode given means 5 minutes, chess.com's default.
+  // Higher is better, so the score is stored negative. Modes only rank against the same mode.
+  if(/puzzle\s*rush/i.test(t)){
+    const s = t.replace(/https?:\/\/\S+/g, " ");
+    const mode = /survival|3\s*strikes|three\s*strikes/i.test(s) ? "survival"
+               : /\b(?:3|three)\s*(?:-\s*)?(?:m|mins?|minutes?)\b/i.test(s) ? "3min" : "5min";
+    const n = (s.replace(/\b(?:3|5|three|five)\s*(?:-\s*)?(?:m|mins?|minutes?)\b|\b3\s*strikes\b/gi, " ").match(/\b(\d{1,3})\b/) || [])[1];
+    if(n) return {game:"puzzlerush", mode, label:`${+n} · ${MODE_NAMES[mode]}`, score:-n};
+  }
+  // Zetamac has no share either: type "Zetamac 62" (or "zetamac 45 60s"), or copy its end screen
+  // ("Score: 62 / Try again / change settings"). The extension reads the end screen itself and writes
+  // "Zetamac 62 · 120s" ("custom" for non-default number ranges). No length given means the default 120 seconds.
+  if(/zetamac/i.test(t) || (/Score:\s*\d+/i.test(t) && /Try again/i.test(t) && /change settings/i.test(t))){
+    const s = t.replace(/https?:\/\/\S+/g, " ");
+    const d = s.match(/\b(30|60|120|300|600)\s*(?:s|secs?|seconds?)\b/i), dm = s.match(/\b(1|2|5|10)\s*(?:m|mins?|minutes?)\b/i);
+    const mode = /\bcustom\b/i.test(s) ? "custom" : d ? d[1] + "s" : dm ? dm[1] * 60 + "s" : "120s";
+    const rest = s.replace(/\b\d+\s*(?:s|secs?|seconds?|m|mins?|minutes?)\b/gi, " ");
+    const n = ((rest.match(/Score:\s*(\d{1,3})\b/i) || [])[1]) ?? ((rest.match(/\b(\d{1,3})\b/) || [])[1]);
+    if(n) return {game:"zetamac", mode, label:`${+n} · ${MODE_NAMES[mode]}`, score:-n};
+  }
   for(const [id,name] of [["queens","Queens"],["tango","Tango"],["zip","Zip"],["crossclimb","Crossclimb"],["minisudoku","Mini Sudoku"]]){
     const re = new RegExp(name + "\\s*#?\\s*(\\d+)\\D{0,12}?(\\d{1,2}):(\\d{2})", "i");
     if(m = t.match(re)) return {game:id, puzzle:m[1], label:`${m[2]}:${m[3]}`, score:+m[2]*60 + +m[3]};
@@ -144,6 +171,11 @@ const UTC_DAY = { hollowchess: true };
 // Whether a "tomorrow" puzzle is really tomorrow's (a printed date, or a UTC-midnight game seen from west of UTC)
 // rather than a numbering edge that should count as today. Used by resultDay on the site and in the extension.
 const keepsOwnDay = p => !!(p.date || UTC_DAY[p.game]);
+// Score-attack games (Puzzle Rush, Zetamac) have no puzzle number. Their "puzzle" is the day plus the mode, so
+// friends are compared on the same day and mode only, and one day's runs never mix with another's.
+const MODE_NAMES = { "3min":"3 min", "5min":"5 min", survival:"Survival",
+  "30s":"30s", "60s":"60s", "120s":"120s", "300s":"300s", "600s":"600s", custom:"custom" };
+const forDay = (p, day) => p.mode ? { ...p, puzzle: `${day} ${p.mode}` } : p;
 function puzzleDate(p){
   if(p.date) return new Date(p.date + "T12:00");   // Globle: the share says which day it was
   const start = EPOCH[p.game];
