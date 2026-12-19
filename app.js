@@ -1573,9 +1573,9 @@ const pinHelp = () => `<div class="pinhelp">
     <b>Where's its icon?</b>
     <div class="pinart" aria-hidden="true">
       <div class="pbar"><span class="purl">mindclub.in</span><span class="ppuz">${PUZZLE}</span></div>
-      <div class="pmenu"><img src="icon-192.png" alt="" width="20" height="20">Mindclub<span class="ppin">${PIN}</span></div>
+      <div class="pmenu"><img src="icon-192.png" alt="" width="20" height="20">Mindclub<span class="ppin">${BROWSER === "Edge" ? "Show in toolbar" : PIN}</span></div>
     </div>
-    <div class="muted">Click the puzzle piece at the top right of ${BROWSER}, then the pin next to Mindclub. After that the icon stays in view, and clicking it shows your latest results.</div>
+    <div class="muted">Click the puzzle piece at the top right of ${BROWSER}, then ${BROWSER === "Edge" ? "<b>Show in toolbar</b>" : "the pin"} next to Mindclub. After that the icon stays in view, and clicking it shows your latest results.</div>
   </div>`;
 function paintExt(warn){
   const st = extState(), on = st === "connected";
@@ -1590,7 +1590,8 @@ function paintExt(warn){
     : `<p class="extp">With the Mindclub extension, your result is logged the moment you tap Share in a game.</p>
        ${warn ? `<div class="notice err">${esc(warn)}</div>` : ""}
        <ol class="extsteps">
-         <li><div><b>Add it to ${BROWSER}</b><span>Opens the Chrome Web Store in a new tab.</span></div><a class="btn primary" href="${EXT_URL}" target="_blank" rel="noopener">Add to ${BROWSER}</a></li>
+         <li><div><b>Add it to ${BROWSER}</b><span>${BROWSER === "Edge" ? "In the store, click Allow extensions from other stores at the top, then Add to Chrome. It works in Edge."
+           : BROWSER === "Brave" ? "Opens the Chrome Web Store. Its button says Add to Chrome, and that works in Brave." : "Opens the Chrome Web Store in a new tab."}</span></div><a class="btn primary" href="${EXT_URL}" target="_blank" rel="noopener">Add to ${BROWSER}</a></li>
          <li><div><b>Come back here</b><span>We'll connect it for you.</span></div><button class="btn dark" data-act="extadded">I've added it</button></li>
        </ol>
        <div class="mfoot"><button class="btn ghost" data-act="extclose">Close</button></div>`;
