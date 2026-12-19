@@ -129,6 +129,9 @@ test("Puzzle Rush: typed score, mode defaults to 5 minutes", () => {
   assert.deepEqual(m("I got 41 on Puzzle Rush survival"), ["puzzlerush", "survival", "41 · Survival", -41]);
   assert.deepEqual(m("Puzzle Rush 3 strikes 22"), ["puzzlerush", "survival", "22 · Survival", -22]);
   assert.deepEqual(m("Puzzle Rush 5 minute: 30 https://www.chess.com/puzzles/rush/someone/7SPa7Q"), ["puzzlerush", "5min", "30 · 5 min", -30]);
+  assert.deepEqual(m("Puzzle Rush 5 36"), ["puzzlerush", "5min", "36 · 5 min", -36], "the 5 is the length, not the score");
+  assert.deepEqual(m("puzzle rush 3 28"), ["puzzlerush", "3min", "28 · 3 min", -28]);
+  assert.deepEqual(m("Puzzle Rush 5"), ["puzzlerush", "5min", "5 · 5 min", -5]);
   assert.equal(parse("Puzzle Rush"), null);
   assert.ok(parse("Puzzle Rush 40").score < parse("Puzzle Rush 30").score, "more puzzles ranks first");
 });

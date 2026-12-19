@@ -329,7 +329,7 @@ function render(){
   const bp = document.querySelector('[data-act="backplayed"]');
   bp.classList.toggle("primary", !typed); bp.classList.toggle("ghost", !!typed);
   $("backHint").textContent = typed
-    ? (p.game === "zetamac" && extState() === "connected" ? "The extension logs your score when the game ends. Or type it:" : `Type your score, like “${typed}”.`)
+    ? (p.game === "zetamac" && extState() === "connected" ? "The extension logs your score when the game ends. Or type it:" : "Type your score to log it.")
     : extState() === "connected"
     ? "Tap Share in the game. The extension logs it."
     : autoOn() ? "Tap Share in the game. It logs itself when you come back to this tab."
@@ -1114,10 +1114,36 @@ function renderBadges(){
 
 /* ================= log modal ================= */
 let detected = null, stars = 0;
-function openModal(text=""){
+// Puzzle Rush and Zetamac share no score, so they get a number box and mode buttons instead of the paste box.
+// The form writes the same text you could have pasted, so both ways go through parse().
+const TYPED_MODES = { puzzlerush:["3min","5min","survival"], zetamac:["30s","60s","120s","300s","custom"] };
+const typedText = (id, n, mode) => `${G(id).name} ${n} · ${MODE_NAMES[mode]}`;
+// Text that's about one of those games but has no score in it, like the link Chess.com's Share button copies.
+const typedGameIn = t => /puzzle\s*rush|(^|[^a-z])chess\.com/i.test(t) ? "puzzlerush" : /zetamac/i.test(t) ? "zetamac" : null;
+const typedBtn = (id, n = "") => `<button class="linkbtn" data-act="log" data-typed="${id}" data-n="${n}">${G(id).name}</button>`;
+let typedGame = null, typedMode = null;
+function setTyped(id, n = ""){
+  typedGame = id;
+  $("typedBox").hidden = !id; $("pasteBox").hidden = !!id;
+  $("mTitle").textContent = id ? `Log ${G(id).name}` : "Log a result";
+  if(!id) return;
+  const last = S.mine.filter(r => r.game === id && r.puzzle).sort((a,b) => b.day.localeCompare(a.day))[0]?.puzzle.split(" ")[1];
+  typedMode = TYPED_MODES[id].includes(last) ? last : parse(G(id).typed).mode;
+  $("typedQ").textContent = id === "puzzlerush" ? "How many puzzles did you solve?" : "What was your score?";
+  $("typedN").value = n; onTyped();
+}
+function onTyped(){
+  const n = $("typedN").value = $("typedN").value.replace(/\D/g, "");
+  $("typedModes").innerHTML = TYPED_MODES[typedGame].map(m => `<button type="button" class="${m === typedMode ? "on" : ""}" data-tmode="${m}" aria-pressed="${m === typedMode}">${MODE_NAMES[m]}</button>`).join("");
+  $("paste").value = n ? typedText(typedGame, n, typedMode) : ""; onInput();
+}
+function openModal(text = "", typed = null, n = ""){
   $("modalBg").classList.add("open");
-  $("paste").value = text; stars = 0; drawStars(); onInput();
-  setTimeout(() => (detected ? $("save") : $("paste")).focus(), 30);
+  stars = 0; drawStars();
+  typed = typed || (parse(text) ? null : typedGameIn(text));
+  setTyped(typed, n);
+  if(!typed){ $("paste").value = text; onInput(); }
+  setTimeout(() => (typed ? $("typedN") : detected ? $("save") : $("paste")).focus(), 30);
 }
 const closeModal = () => $("modalBg").classList.remove("open");
 let detectedDay = null;
@@ -1131,9 +1157,12 @@ function onInput(){
   d.classList.toggle("ok", !!detected && !tooOld);
   d.classList.toggle("warn", tooOld);
   if(!detected){
-    d.innerHTML = $("paste").value.trim()
-      ? `Couldn't recognise that text. If it's from a game Mindclub doesn't have yet, <button class="linkbtn" data-view="games">suggest it</button>.`
-      : "Paste a result above. For Puzzle Rush or Zetamac, type your score, like “Zetamac 62”.";
+    const t = $("paste").value.trim(), about = typedGameIn(t);
+    d.innerHTML = typedGame ? "Type your score above."
+      : about ? `<span>There's no score in that text. ${typedBtn(about)}: type your score instead.</span>`
+      : /^\d{1,3}$/.test(t) ? `<span>Which game is ${t} from? ${typedBtn("puzzlerush", t)} or ${typedBtn("zetamac", t)}</span>`
+      : t ? `Couldn't recognise that text. If it's from a game Mindclub doesn't have yet, <button class="linkbtn" data-view="games">suggest it</button>.`
+      : `<span>Paste a result above. Or type a score for ${typedBtn("puzzlerush")} or ${typedBtn("zetamac")}.</span>`;
   } else {
     const head = `<b>${G(detected.game).name}${detected.puzzle ? " #" + esc(detected.puzzle) : ""}</b><span class="lbl mono">${esc(detected.label)}</span>`;
     const existing = loggedOn(detected.game, detectedDay);
@@ -1267,6 +1296,8 @@ if(TOUCH){
 $("dropGames").textContent = `Works with ${GAMES.slice(0,-1).map(g => g.name.replace(/^The /, "the ")).join(", ")} and ${GAMES.at(-1).name}.`;
 $("samples").innerHTML = Object.keys(SAMPLES).map(k => `<button data-fill="${k}">${k}</button>`).join("");
 $("paste").addEventListener("input", onInput);
+$("typedN").addEventListener("input", onTyped);
+$("typedN").addEventListener("keydown", e => { if(e.key === "Enter" && !e.ctrlKey && !e.metaKey){ e.preventDefault(); saveDetected(); } });
 $("save").onclick = saveDetected;
 $("modalBg").onclick = e => { if(e.target.id === "modalBg") closeModal(); };
 
@@ -1336,7 +1367,7 @@ function showView(v){
   if(v === "people" && !invited) setTimeout(() => $("findInput").focus(), 30);
 }
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-share],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-act]"); if(!el) return;
+  const el = e.target.closest("[data-share],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-tmode],[data-act]"); if(!el) return;
   const d = el.dataset;
   if(d.share) shareResult(d.share);
   if(d.view) showView(d.view);
@@ -1353,6 +1384,7 @@ document.addEventListener("click", async e => {
   if(d.lbtab){ lbTab = d.lbtab; loadBoard(); }
   if(d.lbper){ lbPer = d.lbper; loadBoard(); }
   if(d.prog){ progGame = d.prog; progMode = null; if(!$("view-history").classList.contains("on")) showView("history"); renderProgress(); }
+  if(d.tmode){ typedMode = d.tmode; onTyped(); $("typedN").focus(); }
   if(d.pgmode != null){ progMode = d.pgmode; renderProgress(); }
   if(d.chbarx){ local.set("mc-chbar-hidden", [...(local.get("mc-chbar-hidden") || []), d.chbarx].slice(-50)); renderChallenges(); }
   if(d.played){ if(await saveResult({ game:d.played, label:"Played", score:null })) toast(`${G(d.played).name} saved`); }
@@ -1361,7 +1393,7 @@ document.addEventListener("click", async e => {
   if(d.star){ stars = stars === +d.star ? 0 : +d.star; drawStars(); }
   if(d.fill){ $("paste").value = SAMPLES[d.fill]; onInput(); }
   switch(d.act){
-    case "log": openModal(G(d.typed)?.name ? G(d.typed).name + " " : ""); break;
+    case "log": openModal("", TYPED_MODES[d.typed] ? d.typed : null, d.n || ""); break;
     case "closemodal": closeModal(); break;
     case "closeask": closeAsk(); break;
     case "closech": closeCh(); break;

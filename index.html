@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=39">
+<link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
 
@@ -332,9 +332,16 @@
 <div class="modal-bg" id="modalBg">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <h2 id="mTitle">Log a result</h2>
+    <div id="typedBox" hidden>
+      <label class="muted" for="typedN" id="typedQ"></label>
+      <input class="field typedn" id="typedN" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="0">
+      <div class="seg" id="typedModes" role="group" aria-label="Mode"></div>
+    </div>
+    <div id="pasteBox">
     <div class="muted">Paste the text the game's Share button copied.</div>
     <textarea id="paste" placeholder="Wordle 1,606 3/6&#10;&#10;⬛🟨⬛⬛⬛&#10;🟩🟩🟩🟩🟩"></textarea>
     <div class="samples">Examples: <span id="samples" style="display:contents"></span></div>
+    </div>
     <div class="detect" id="detect">Paste a result above.</div>
     <div class="muted" style="margin-top:16px">How fun was it? <span style="opacity:.7">(optional)</span></div>
     <div class="stars" id="stars"></div>
@@ -414,9 +421,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=39"></script>
-<script src="parser.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="parser.js?v=40"></script>
+<script src="app.js?v=40"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

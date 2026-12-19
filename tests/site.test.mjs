@@ -95,3 +95,16 @@ test("progress: times read as minutes, retries in Hollow Chess don't swamp them,
   const { out, num } = progress("hollowchess", plays(95, 100080));
   assert.deepEqual([...out.ok.map(p => p.v)], [95, 80]); assert.equal(num(80), "1:20"); assert.equal(out.k, undefined);
 });
+
+test("the score form: every mode it offers reads back as the same game, mode and score", () => {
+  const ctx = vm.createContext({});
+  const line = n => app.match(new RegExp(`const ${n} = .*`))[0];
+  vm.runInContext(`${readFileSync(new URL("../parser.js", import.meta.url), "utf8")}
+${["TYPED_MODES", "typedText", "typedGameIn"].map(line).join("\n")}
+this.out = Object.entries(TYPED_MODES).flatMap(([id, ms]) => ms.flatMap(m => ["0", "5", "36", "120"].map(n => { const p = parse(typedText(id, n, m)); return [id, m, +n, p?.game, p?.mode, -p?.score]; })));
+this.about = typedGameIn;`, ctx);
+  assert.equal(ctx.out.length, 32);
+  for (const [id, m, n, game, mode, score] of ctx.out) assert.deepEqual([game, mode, score + 0], [id, m, n], `${id} ${m} ${n}`);
+  assert.equal(ctx.about("https://www.chess.com/puzzles/rush/someone/7SPa7Q"), "puzzlerush");
+  assert.equal(ctx.about("https://hollowchess.com/#daily"), null);
+});

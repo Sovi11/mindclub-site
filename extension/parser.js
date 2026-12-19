@@ -134,7 +134,8 @@ function parse(raw){
   // "Puzzle Rush 3 min 28", "puzzle rush survival 41". No mode given means 5 minutes, chess.com's default.
   // Higher is better, so the score is stored negative. Modes only rank against the same mode.
   if(/puzzle\s*rush/i.test(t)){
-    const s = t.replace(/https?:\/\/\S+/g, " ");
+    // "Puzzle Rush 5 36": a lone 3 or 5 right before another number is the length, not the score.
+    const s = t.replace(/https?:\/\/\S+/g, " ").replace(/\b([35])\s+(?=\d{1,3}\b)/, "$1 min ");
     const mode = /survival|3\s*strikes|three\s*strikes/i.test(s) ? "survival"
                : /\b(?:3|three)\s*(?:-\s*)?(?:m|mins?|minutes?)\b/i.test(s) ? "3min" : "5min";
     const n = (s.replace(/\b(?:3|5|three|five)\s*(?:-\s*)?(?:m|mins?|minutes?)\b|\b3\s*strikes\b/gi, " ").match(/\b(\d{1,3})\b/) || [])[1];
