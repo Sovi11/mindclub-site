@@ -394,7 +394,7 @@ function render(){
           ${mine && g.id === demo ? `<div class="demonote">That's how it works with real friends: their score shows once you've played too.
             <span><button class="linkbtn" data-view="people">Find friends</button> · <button class="linkbtn" data-act="copylink">Copy your link</button> · <button class="linkbtn" data-act="hidedemo">Hide demo</button></span></div>` : ""}
         </div>
-        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button><button class="linkbtn" data-act="log"${g.typed ? ` data-typed="${g.id}"` : ""}>Change</button><button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
+        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button>${S.mine.filter(r => r.game === g.id && r.score != null).length > 1 ? `<button class="linkbtn" data-prog="${g.id}">Your progress</button>` : ""}<button class="linkbtn" data-act="log"${g.typed ? ` data-typed="${g.id}"` : ""}>Change</button><button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
                : `<div class="cardfoot">${g.typed ? `<button class="btn ghost" data-act="log" data-typed="${g.id}">Type your score</button>` : `<button class="btn ghost" data-act="log">Paste result</button>`}<button class="btn ghost" data-played="${g.id}">I played, no score</button></div>`}
       </div>
     </article>`;
@@ -945,7 +945,7 @@ function renderHistory(){
   const fav = Object.entries(S.mine.reduce((a,r) => (a[r.game] = (a[r.game]||0) + 1, a), {})).sort((a,b) => b[1]-a[1])[0];
   $("stats").innerHTML = [
     [S.mine.length, "results logged"], [new Set(S.mine.map(r => r.day)).size, "days played"],
-    [w.length ? (w.reduce((a,r) => a + r.score, 0) / w.length).toFixed(1) : "None", "Wordle average"],
+    [w.length ? (w.reduce((a,r) => a + r.score, 0) / w.length).toFixed(1) : "None", "average on solved Wordles"],
     [fav ? (G(fav[0])?.name || fav[0]) : "None", "most played"],
   ].map(([v,k]) => `<div class="panel stat"><div class="v">${esc(v)}</div><div class="k">${k}</div></div>`).join("");
 
@@ -954,8 +954,147 @@ function renderHistory(){
     <td>${G(r.game)?.name || esc(r.game)}${r.puzzle && !G(r.game)?.typed ? ` <span class="gsub">#${esc(r.puzzle)}</span>` : ""}</td><td class="mono">${esc(r.label)}</td>
     <td>${r.stars ? r.stars + "/5" : ""}</td><td class="right"><button class="linkbtn" data-remove="${esc(r.game)}|${r.day}">Remove</button></td></tr>`).join("")
     : `<tr><td colspan="5" class="empty">Nothing logged yet.</td></tr>`;
+  renderProgress();
   renderBadges();
 }
+
+/* ================= progress in one game =================
+   Every scored play of one game as a dot, with a running 5-play average, so you can see if you're improving.
+   Up is always better, so games where a low number wins (guesses, times) are drawn upside down. */
+const HIGH_WINS = new Set(["krillion","waffle","puzzlerush","zetamac"]);   // stored negative
+const TIMED = new Set(["mini","queens","tango","zip","crossclimb","minisudoku","pips","hollowchess"]);
+const UNITS = { krillion:"pts", waffle:"stars", connections:"mistakes", strands:"hints", framed:"frames", puzzlerush:"", zetamac:"",
+  wordle:"guesses", worldle:"guesses", nerdle:"guesses", pinpoint:"guesses", globle:"guesses", quordle:"guesses", octordle:"guesses" };
+// What a failed puzzle counts as, so failing more never looks like improving. Quordle and Octordle have no fair number: left out.
+const FAIL_AS = { wordle:7, worldle:7, nerdle:7, framed:7, connections:4, waffle:0 };
+let progGame = null, progMode = null;
+
+// Runs of different lengths or levels aren't comparable, so each gets its own chart.
+function playMode(r){
+  if(r.game === "pips") return r.label.split(" ")[0];
+  if(r.game !== "puzzlerush" && r.game !== "zetamac") return "";
+  const m = String(r.puzzle || "").split(" ")[1];
+  return MODE_NAMES[m] || "other";
+}
+
+// rows: one game (and mode).
+function progressOf(rows, game){
+  const plays = rows.filter(r => r.score != null).sort((a,b) => a.day.localeCompare(b.day)).map(r => {
+    const failed = r.score >= FAIL;
+    return { day: r.day, label: r.label, failed, v: failed ? FAIL_AS[game] ?? null : HIGH_WINS.has(game) ? 0 - r.score
+      : game === "pips" || game === "hollowchess" ? r.score % 100000 : r.score };   // those two add 100000 per level or retry
+  });
+  const mean = a => a.reduce((s,p) => s + p.v, 0) / a.length;
+  const ok = plays.filter(p => p.v != null), solved = ok.filter(p => !p.failed);
+  ok.forEach((p,i) => { if(i >= 4) p.avg = mean(ok.slice(i - 4, i + 1)); });
+  const high = HIGH_WINS.has(game), out = { plays, ok, high, failed: plays.filter(p => p.failed).length };
+  if(!solved.length) return out;
+  out.average = mean(ok);
+  out.best = solved.reduce((b,p) => (high ? p.v >= b.v : p.v <= b.v) ? p : b);
+  if(ok.length >= 6){
+    const k = Math.min(5, Math.floor(ok.length / 2));
+    out.k = k; out.first = mean(ok.slice(0, k)); out.last = mean(ok.slice(-k));
+    out.gain = (out.last - out.first) * (high ? 1 : -1);   // above 0 means better
+  }
+  return out;
+}
+
+function progNum(v, game, unit = true){
+  if(TIMED.has(game)){ const s = Math.round(v); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2,"0")}`; }
+  const n = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10, u = UNITS[game];
+  return unit && u ? `${n} ${n !== 1 ? u : u === "guesses" ? "guess" : u.slice(0, -1)}` : String(n);
+}
+
+function progTicks(lo, hi, timed){
+  const steps = timed ? [5,10,15,30,60,120,300,600,1200,1800,3600,7200] : [1,2,5,10,20,50,100,200,500,1000];
+  const step = steps.find(s => (hi - lo) / s <= 4) || steps[steps.length - 1];
+  const out = []; let t = Math.max(0, Math.floor(lo / step) * step);
+  for(; t < hi; t += step) out.push(t);
+  out.push(t); if(out.length === 1) out.push(t + step);
+  return out;
+}
+
+function renderProgress(){
+  const scored = S.mine.filter(r => r.score != null && G(r.game)), count = {};
+  scored.forEach(r => count[r.game] = (count[r.game] || 0) + 1);
+  const games = Object.keys(count).sort((a,b) => count[b] - count[a]);
+  $("progPanel").hidden = !games.length;
+  if(!games.length) return;
+  if(!count[progGame]){ progGame = games[0]; progMode = null; }
+  const g = G(progGame), rows = scored.filter(r => r.game === g.id), modes = {};
+  rows.forEach(r => modes[playMode(r)] = (modes[playMode(r)] || 0) + 1);
+  const modeIds = Object.keys(modes).sort((a,b) => modes[b] - modes[a]);
+  if(!modeIds.includes(progMode)) progMode = modeIds[0];
+
+  $("progGames").innerHTML = games.map(id => `<button class="chip ${id === g.id ? "on" : ""}" data-prog="${id}" aria-pressed="${id === g.id}">${iconHtml(G(id))}${esc(G(id).name)} <span class="cn">${count[id]}</span></button>`).join("");
+  $("progModes").hidden = modeIds.length < 2;
+  $("progModes").innerHTML = modeIds.map(m => `<button class="${m === progMode ? "on" : ""}" data-pgmode="${esc(m)}" aria-pressed="${m === progMode}">${esc(m)}</button>`).join("");
+
+  const p = progressOf(rows.filter(r => playMode(r) === progMode), g.id), n = p.ok.length;
+  const num = v => progNum(v, g.id);
+  let head;
+  if(!p.best) head = "No solved puzzles yet.";
+  else if(p.k == null) head = `${esc(p.ok[n-1].label)} last time. Log ${6 - n} more to see if you're improving.`;
+  else {
+    const flat = num(Math.abs(p.gain)) === num(0), word = TIMED.has(g.id) ? ["faster", "slower"] : ["better", "worse"];
+    head = flat ? `Your last ${p.k} average <b>${num(p.last)}</b>, about the same as your first ${p.k}.`
+      : `Your last ${p.k} average <b>${num(p.last)}</b>. That's <b class="${p.gain > 0 ? "up" : ""}">${num(Math.abs(p.gain))} ${word[p.gain > 0 ? 0 : 1]}</b> than your first ${p.k} (${progNum(p.first, g.id, false)}).`;
+  }
+  $("progHead").innerHTML = head;
+  $("progSub").textContent = p.best ? [`Best ${num(p.best.v)}`, `average ${num(p.average)}`, `${p.plays.length} play${p.plays.length === 1 ? "" : "s"}`,
+    ...(p.failed ? [`${p.failed} failed, ${FAIL_AS[g.id] != null ? `counted as ${FAIL_AS[g.id]}` : "not in the average"}`] : [])].join(" · ") : "";
+  $("progKey").innerHTML = `<span><i class="kd"></i>Each play</span>${n >= 6 ? `<span><i class="kl"></i>5-play average</span>` : ""}${p.failed ? `<span><i class="kf"></i>Failed</span>` : ""}`
+    + (p.high ? "" : `<span>Higher on the chart is ${TIMED.has(g.id) ? "faster" : `fewer ${UNITS[g.id]}`}</span>`);
+  $("progChart").hidden = $("progKey").hidden = !p.best;
+  drawProgress(p, g);
+}
+
+function drawProgress(p, g){
+  const box = $("progChart"), W = box.clientWidth, H = 210;
+  if(!W || !p.best){ box.innerHTML = ""; return; }   // hidden view: the ResizeObserver draws it when it opens
+  const vals = p.ok.map(x => x.v), ticks = progTicks(Math.min(...vals), Math.max(...vals), TIMED.has(g.id));
+  const lo = ticks[0], hi = ticks[ticks.length - 1], L = 44, R = 14, T = 24, B = H - 28;
+  const at = d => new Date(d + "T12:00").getTime(), t0 = at(p.plays[0].day), t1 = at(p.plays[p.plays.length - 1].day);
+  const x = d => t1 === t0 ? (L + W - R) / 2 : L + 8 + (at(d) - t0) / (t1 - t0) * (W - R - L - 16);
+  const y = v => { const f = (v - lo) / (hi - lo); return p.high ? B - f * (B - T) : T + f * (B - T); };
+  const py = q => q.v == null ? B : y(q.v);
+  const line = p.ok.filter(q => q.avg != null), bx = x(p.best.day), short = d => new Date(d + "T12:00").toLocaleDateString(undefined, { day:"numeric", month:"short" });
+  const anchor = bx < L + 40 ? "start" : bx > W - R - 40 ? "end" : "middle";
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(g.name)} over time. ${esc($("progHead").textContent)} ${esc($("progSub").textContent)}. Use the arrow keys to read each play.">
+    ${ticks.map(v => `<line class="pgrid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ptick" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${p.failed && v === FAIL_AS[g.id] && v > 0 ? "X" : progNum(v, g.id, false)}</text>`).join("")}
+    <text class="ptick" x="${t1 === t0 ? (L + W - R) / 2 : L}" y="${H - 6}" text-anchor="${t1 === t0 ? "middle" : "start"}">${short(p.plays[0].day)}</text>
+    ${t1 === t0 ? "" : `<text class="ptick" x="${W - R}" y="${H - 6}" text-anchor="end">${short(p.plays[p.plays.length - 1].day)}</text>`}
+    <line class="pcross" y1="${T}" y2="${B}" visibility="hidden"/>
+    ${p.plays.map(q => `<circle class="pdot ${q.failed ? "fail" : ""}" cx="${x(q.day)}" cy="${py(q)}" r="4.5"/>`).join("")}
+    ${line.length > 1 ? `<polyline class="pavg" points="${line.map(q => `${x(q.day)},${y(q.avg)}`).join(" ")}"/>` : ""}
+    <text class="pbest" x="${bx}" y="${y(p.best.v) - 10}" text-anchor="${anchor}">Best ${progNum(p.best.v, g.id, false)}</text>
+  </svg><div class="ptip" hidden><b></b><span></span></div>`;
+
+  const svg = box.querySelector("svg"), cross = svg.querySelector(".pcross"), tip = box.querySelector(".ptip"), dots = svg.querySelectorAll(".pdot");
+  let cur = -1;
+  const show = i => {
+    cur = i; dots.forEach((d,j) => d.classList.toggle("hot", j === i));
+    cross.setAttribute("visibility", i < 0 ? "hidden" : "visible"); tip.hidden = i < 0;
+    if(i < 0) return;
+    const q = p.plays[i], px = x(q.day);
+    cross.setAttribute("x1", px); cross.setAttribute("x2", px);
+    tip.firstChild.textContent = q.label;
+    tip.lastChild.textContent = prettyDay(q.day) + (q.avg != null ? ` · 5-play average ${progNum(q.avg, g.id, false)}` : "");
+    const half = tip.offsetWidth / 2, ty = py(q);
+    tip.style.left = Math.min(W - half, Math.max(half, px)) + "px";
+    tip.style.top = (ty - tip.offsetHeight - 12 < 0 ? ty + 12 : ty - tip.offsetHeight - 12) + "px";
+  };
+  const near = e => { const mx = e.clientX - svg.getBoundingClientRect().left;
+    show(p.plays.reduce((b,q,i) => Math.abs(x(q.day) - mx) < Math.abs(x(p.plays[b].day) - mx) ? i : b, 0)); };
+  svg.onpointermove = svg.onpointerdown = near;
+  svg.onpointerleave = svg.onblur = () => show(-1);
+  svg.onkeydown = e => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if(!d) return;
+    e.preventDefault(); show(cur < 0 ? (d > 0 ? 0 : p.plays.length - 1) : Math.min(p.plays.length - 1, Math.max(0, cur + d)));
+  };
+}
+let progW = 0;
+new ResizeObserver(() => { const w = $("progChart").clientWidth; if(w !== progW){ progW = w; if(w && S.user) renderProgress(); } }).observe($("progChart"));
 
 function renderBadges(){
   const all = (S.badges?.badges || []).filter(b => BADGES[b.id]);
@@ -1197,7 +1336,7 @@ function showView(v){
   if(v === "people" && !invited) setTimeout(() => $("findInput").focus(), 30);
 }
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-share],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-act]"); if(!el) return;
+  const el = e.target.closest("[data-share],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-act]"); if(!el) return;
   const d = el.dataset;
   if(d.share) shareResult(d.share);
   if(d.view) showView(d.view);
@@ -1213,6 +1352,8 @@ document.addEventListener("click", async e => {
   if(d.ptab){ peopleTab = d.ptab; renderPeople(); }
   if(d.lbtab){ lbTab = d.lbtab; loadBoard(); }
   if(d.lbper){ lbPer = d.lbper; loadBoard(); }
+  if(d.prog){ progGame = d.prog; progMode = null; if(!$("view-history").classList.contains("on")) showView("history"); renderProgress(); }
+  if(d.pgmode != null){ progMode = d.pgmode; renderProgress(); }
   if(d.chbarx){ local.set("mc-chbar-hidden", [...(local.get("mc-chbar-hidden") || []), d.chbarx].slice(-50)); renderChallenges(); }
   if(d.played){ if(await saveResult({ game:d.played, label:"Played", score:null })) toast(`${G(d.played).name} saved`); }
   if(d.play){ local.set("mc-pending", { game:d.play, at:Date.now() }); setTimeout(render, 300); if(d.nudgeplay) window.mcCount?.("nudge_play"); }

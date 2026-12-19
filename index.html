@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=38">
+<link rel="stylesheet" href="styles.css?v=39">
 </head>
 <body>
 
@@ -288,7 +288,16 @@
     </section>
 
     <section class="view" id="view-history">
-      <div class="top"><div><h1>My history</h1><div class="sub">Every result you've logged.</div></div></div>
+      <div class="top"><div><h1>My history</h1><div class="sub">Every result you've logged, and how you're improving.</div></div></div>
+      <div class="panel" id="progPanel" hidden>
+        <h3>Your progress <small>Last 20 weeks</small></h3>
+        <div class="proggames" id="progGames" role="group" aria-label="Game"></div>
+        <div class="seg" id="progModes" role="group" aria-label="Mode" hidden></div>
+        <p class="proghead" id="progHead"></p>
+        <div class="progsub" id="progSub"></div>
+        <div class="progchart" id="progChart"></div>
+        <div class="progkey" id="progKey"></div>
+      </div>
       <div class="panel">
         <h3>Last 20 weeks <small id="heatTotal"></small></h3>
         <div class="heat" id="heat"></div>
@@ -405,9 +414,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=38"></script>
-<script src="parser.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="config.js?v=39"></script>
+<script src="parser.js?v=39"></script>
+<script src="app.js?v=39"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

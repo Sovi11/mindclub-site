@@ -62,3 +62,36 @@ test("Challenge button only for people who follow you", () => {
   assert.doesNotMatch(row({ user_id: "b", display_name: "B", handle: "b", follows_me: false, i_follow: true }), /data-chwith/);
   assert.doesNotMatch(row({ user_id: "me", display_name: "Me", handle: "me", follows_me: true }), /data-chwith/);
 });
+
+function progress(game, rows) {
+  const consts = ["HIGH_WINS", "TIMED", "UNITS", "FAIL_AS"].map(n => app.match(new RegExp(`const ${n} = [\\s\\S]*?;`))[0]).join("\n");
+  const ctx = vm.createContext({ FAIL: 1000000000, rows, game });
+  vm.runInContext(`${consts}\n${fn("progressOf")}\n${fn("progNum")}; this.out = progressOf(rows, game); this.num = (v, u) => progNum(v, game, u);`, ctx);
+  return ctx;
+}
+const plays = (...scores) => scores.map((score, i) => ({ day: `2026-12-${String(i + 1).padStart(2, "0")}`, score, label: String(score) }));
+
+test("progress: higher-is-better games improve as points rise", () => {
+  const { out, num } = progress("krillion", plays(-200, -220, -240, -300, -320, -340));
+  assert.equal(out.k, 3); assert.equal(out.first, 220); assert.equal(out.last, 320); assert.equal(out.gain, 100);
+  assert.equal(out.best.v, 340); assert.equal(num(out.gain), "100 pts");
+});
+
+test("progress: failing more never looks like improving", () => {
+  const { out } = progress("wordle", plays(6, 5, 4, 5, 4, 1000000000, 5, 4, 6, 1000000000, 4));
+  assert.equal(out.k, 5); assert.ok(out.gain < 0); assert.equal(out.best.v, 4);
+  assert.equal(progress("wordle", plays(1000000000)).out.best, undefined);
+  const q = progress("quordle", plays(20, 1000000000, 22)).out;
+  assert.equal(q.average, 21); assert.equal(q.failed, 1); assert.equal(q.plays.length, 3);
+});
+
+test("progress: fewer guesses is better", () => {
+  const { out, num } = progress("wordle", plays(5, 5, 5, 4, 4, 3));
+  assert.equal(out.k, 3);
+  assert.ok(out.gain > 0); assert.equal(num(out.last), "3.7 guesses"); assert.equal(num(1), "1 guess"); assert.equal(out.best.v, 3);
+});
+
+test("progress: times read as minutes, retries in Hollow Chess don't swamp them, and few plays give no trend", () => {
+  const { out, num } = progress("hollowchess", plays(95, 100080));
+  assert.deepEqual([...out.ok.map(p => p.v)], [95, 80]); assert.equal(num(80), "1:20"); assert.equal(out.k, undefined);
+});
