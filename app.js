@@ -183,6 +183,11 @@ function showAuth(){
   const h = local.get("mc-follow"), g = G(local.get("mc-follow-game"));
   $("joinBadge").hidden = !h;
   $("heroInvite").hidden = !h;
+  $("joinBadge").textContent = "Sign in to follow the person who sent you this link.";
+  if(!h && local.get("mc-connect-ext")){
+    $("joinBadge").hidden = false;
+    $("joinBadge").textContent = "Last step for the extension: sign in, or tap Try it now, and it connects itself.";
+  }
   if(h) $("heroInvite").textContent = g ? `@${h} wants you to beat their ${g.name} today. Tap Try it now to take them on.`
                                         : `@${h} sent you their link. Tap Try it now, then follow them in one tap.`;
 }
@@ -198,9 +203,6 @@ async function boot(){
   const demoPaste = local.get("mc-demo-paste");
   if(demoPaste && S.profile){ local.set("mc-demo-paste", null); setTimeout(() => openModal(demoPaste), 300); }
   else if(local.get("mc-connect-ext")){ local.set("mc-connect-ext", null); setTimeout(connectExtension, 300); }
-  // The tour is for brand-new accounts only: under a day old with nothing logged. Browser storage alone isn't enough,
-  // since Brave can clear it on close and a new device starts empty. "How it works" still opens it any time.
-  else if(!local.get(TOUR_KEY) && S.profile && isNewAccount()) setTimeout(() => { if(!modalOpen()) openTour(0); }, 400);
 }
 
 /* ================= data ================= */
@@ -297,19 +299,24 @@ function render(){
   const now = new Date(), h = now.getHours();
   const first = S.profile.display_name.split(" ")[0];
   const unnamed = isUnnamed();
-  $("guestBar").hidden = !isGuest();
   $("hello").textContent = `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${unnamed ? "" : ", " + first}`;
   const shown = shownGames();
-  const onToday = GAMES.filter(g => shown.includes(g) || todays(g.id));
+  // A brand-new account sees a short list and one thing to do. The rest appears after the first result.
+  const fresh = isFresh(), pendingId = local.get("mc-pending")?.game;
+  const short = fresh && !S.profile.games && !allGames;
+  const onToday = GAMES.filter((g, i) => todays(g.id) || (shown.includes(g) && (!short || i < FRESH_GAMES || g.id === inviteGame || g.id === pendingId
+    || S.challenges.some(c => !c.outgoing && c.game === g.id && c.status === "open"))));
   const done = onToday.filter(g => todays(g.id)).length;
-  $("todaySub").textContent = `${now.toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"})} · ${done} of ${onToday.length} played`;
-  $("gridFoot").innerHTML = `${shown.length < GAMES.length ? `Showing ${shown.length} of ${GAMES.length} games. ` : ""}<button class="linkbtn" data-view="games">Choose games</button> or <button class="linkbtn" data-view="games">suggest one we're missing</button>`;
+  $("todaySub").textContent = `${now.toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"})}${fresh ? "" : ` · ${done} of ${onToday.length} played`}`;
+  $("gridFoot").innerHTML = short && onToday.length < GAMES.length ? `<button class="btn ghost" data-act="allgames">Show all ${GAMES.length} games</button>` : `${shown.length < GAMES.length ? `Showing ${shown.length} of ${GAMES.length} games. ` : ""}<button class="linkbtn" data-view="games">Choose games</button> or <button class="linkbtn" data-view="games">suggest one we're missing</button>`;
 
   // First-run welcome: shown once. It goes away when your name and handle are set (unless you just set
   // them here, so step 2 stays in view), when you have anyone to follow or be followed by, or when you hide it.
   const fing = following(), fers = followers();
   const setUp = !unnamed && !autoHandle(S.profile.handle);
-  $("welcome").hidden = S.people.length > 0 || !!local.get(WELCOME_KEY) || (setUp && !justNamed);
+  $("welcome").hidden = fresh || S.people.length > 0 || !!local.get(WELCOME_KEY) || (setUp && !justNamed);
+  $("guestBar").hidden = !isGuest() || fresh || (!$("welcome").hidden && !keepShown);   // one set-up card at a time
+  $("streakPanel").hidden = $("lbPanel").hidden = fresh;
   $("wName").classList.toggle("done", !unnamed && !autoHandle(S.profile.handle));
   if(document.activeElement !== $("nameInput")) $("nameInput").value = unnamed ? "" : S.profile.display_name;
   if(document.activeElement !== $("handleInput")) $("handleInput").value = autoHandle(S.profile.handle) ? "" : S.profile.handle;
@@ -322,6 +329,10 @@ function render(){
   const pending = local.get("mc-pending");
   const p = pending && !todays(pending.game) && Date.now() - pending.at < 6*3600e3 && G(pending.game) ? pending : null;
   $("backBanner").classList.toggle("show", !!p);
+  $("startBar").hidden = !fresh || !!p;
+  $("startHint").textContent = extState() === "connected" ? "When you finish, tap the game's Share button and it logs itself."
+    : "When you finish, tap the game's Share button and come back here.";
+  $("dropzone").classList.toggle("quiet", fresh && !p);
   if(p) $("backTitle").textContent = `Back from ${G(p.game).name}?`;
   const typed = p && G(p.game).typed;
   $("backType").hidden = !typed;
@@ -361,7 +372,7 @@ function render(){
     }
     const scores = people.map(x => x.score).filter(s => s != null && s < FAIL);
     const best = scores.length ? Math.min(...scores) : null;
-    const friendsLine = fing.length ? `${rows.filter(x => !x.demo).length} of ${fing.length} you follow played` : g.id === demo ? "Showing a demo friend" : "Follow friends to compare";
+    const friendsLine = fing.length ? `${rows.filter(x => !x.demo).length} of ${fing.length} you follow played` : g.id === demo ? "Showing a demo friend" : "";
     const list = people.length
       ? people.map(x => `<div class="p ${x.me ? "me" : ""} ${mine && x.score === best && best != null ? "best" : ""}">
           ${mine ? `<span class="rank">${rankOf(x, people)}</span>` : ""}${avatar(x.uid, x.name)}${esc(x.name)}${x.demo ? `<span class="demotag">demo</span>` : ""}<span class="res">${esc(x.label)}</span></div>`).join("")
@@ -378,7 +389,7 @@ function render(){
     return `<article class="grow ${mine ? "done" : ""} ${open ? "open" : ""}">
       <div class="ghd" data-toggle="${g.id}" role="button" tabindex="0" aria-expanded="${open}">
         ${iconHtml(g)}
-        <div class="gtxt"><div class="gname">${g.name}</div><div class="gsub">${esc(g.by)} · ${friendsLine}</div></div>
+        <div class="gtxt"><div class="gname">${g.name}</div><div class="gsub">${esc(g.by)}${friendsLine ? " · " + friendsLine : ""}</div></div>
         <div class="gmeta">${meta}</div>
         ${mine ? `<span class="mine">${esc(mine.label)}</span>`
           : `<a class="btn play" href="${g.url}" target="_blank" rel="noopener" data-play="${g.id}">Play</a>`}
@@ -464,6 +475,10 @@ function weekBoard(rows = S.board){
    email account by points (10 x the share of players beaten on each puzzle) and never returns a score. */
 const WELCOME_KEY = "mc-welcome-done";
 let justNamed = false;
+const FRESH_GAMES = 6;
+let allGames = false, keepShown = false;
+const isFresh = () => !S.mine.length && !following().length;
+function showKeep(){ keepShown = true; $("guestBar").hidden = false; $("keepOpen").hidden = true; $("keepForm").hidden = false; }
 let lbTab = "friends", lbPer = "week", lbSeq = 0;
 const lbData = { friends: {}, global: {} };
 const lbFrom = per => dayKey(per === "today" ? new Date() : per === "week" ? mondayOf(new Date()) : addDays(new Date(), -29));
@@ -1205,8 +1220,6 @@ async function saveDetected(){
   else $("save").disabled = false;
 }
 
-$("gameChips").innerHTML = GAMES.map(g => `<span class="chip">${iconHtml(g)}${esc(g.name)}</span>`).join("");
-
 /* ================= landing demo =================
    Paste a real result (or pick a sample) and see it ranked against two demo friends, whose scores stay
    hidden until you've "played". Nothing is saved; "Save it" starts a guest account and opens the log box
@@ -1249,10 +1262,7 @@ function renderDemo(){
   const head = (gm, sub, mine = "") => `<div class="dhead">${iconHtml(gm)}<div><div class="gname">${esc(gm.name)}</div><div class="gsub">${sub}</div></div>${mine}</div>`;
   const box = $("demoBoard");
   if(!raw){
-    box.innerHTML = head(G("wordle"), "NYT · 2 friends played today")
-      + `<div class="drow"><span class="rank">·</span>${friend(["Maya", "#3e8fb0"])}<span class="res hid">hidden</span></div>`
-      + `<div class="drow"><span class="rank">·</span>${friend(["Sam", "#8a5cc2"])}<span class="res hid">hidden</span></div>`
-      + `<div class="dnote">Their scores stay hidden until you've played the same puzzle. Paste yours to see who won.</div>`;
+    box.innerHTML = "";
     return;
   }
   if(!g){
@@ -1408,7 +1418,7 @@ document.addEventListener("click", async e => {
     case "wdone": local.set(WELCOME_KEY, 1); render(); break;
     case "autoon": enableAuto(); break;
     case "exton": connectExtension(); break;
-    case "extoff": disconnectExtension(); break;
+    case "extoff": closeExt(); disconnectExtension(); break;
     case "autooff": local.set("mc-auto", false); render(); toast("Auto-log is off"); break;
     case "authback": $("authSent").hidden = true; $("authAsk").hidden = false; $("authEmail").focus(); break;
     case "guest": signInGuest(); break;
@@ -1417,13 +1427,18 @@ document.addEventListener("click", async e => {
     case "dropinvite": invited = null; inviteGame = null; render(); break;
     case "remind": openRemind(); break;
     case "nudgeremind": window.mcCount?.("nudge_remind"); openRemind(); break;
-    case "nudgekeep": window.mcCount?.("nudge_keep"); $("guestBar").scrollIntoView({ behavior: "smooth", block: "center" }); $("guestBar").classList.add("flash"); setTimeout(() => $("guestBar").classList.remove("flash"), 1600); break;
+    case "nudgekeep": window.mcCount?.("nudge_keep"); showKeep(); $("guestBar").scrollIntoView({ behavior: "smooth", block: "center" }); $("guestBar").classList.add("flash"); setTimeout(() => $("guestBar").classList.remove("flash"), 1600); break;
     case "nudgehome": nudgeHome(); break;
     case "nudgeclose": local.set("mc-nudge-day", dayKey()); render(); break;
     case "closerem": $("remBg").classList.remove("open"); break;
-    case "tour": openTour(0); break;
-    case "tournext": tourGo(1); break;
-    case "tourback": tourGo(-1); break;
+    case "tour": openTour(); break;
+    case "tourclose": closeTour(); break;
+    case "allgames": allGames = true; render(); break;
+    case "keepopen": showKeep(); $("keepEmail").focus(); break;
+    case "ext": closeTour(); openExt(); break;
+    case "extclose": closeExt(); break;
+    // A new extension doesn't run in tabs that were already open, so reload, then connect.
+    case "extadded": local.set("mc-connect-ext", true); location.reload(); break;
     case "hidedemo": local.set("mc-demo-off", true); render(); break;
     case "toemail": e.preventDefault(); $("signin").scrollIntoView({ behavior: "smooth" }); setTimeout(() => $("authEmail").focus({ preventScroll: true }), 300); break;
     case "signout":
@@ -1440,7 +1455,7 @@ document.addEventListener("click", async e => {
   }
 });
 
-const modalOpen = () => ["modalBg","askBg","chBg","remBg","tourBg"].some(id => $(id).classList.contains("open"));
+const modalOpen = () => ["modalBg","askBg","chBg","remBg","tourBg","extBg"].some(id => $(id).classList.contains("open"));
 document.addEventListener("paste", e => {
   if(!S.user || modalOpen() || ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) return;
   e.preventDefault(); openModal(e.clipboardData.getData("text"));
@@ -1450,7 +1465,7 @@ document.addEventListener("dragover", e => { if(!S.user) return; e.preventDefaul
 document.addEventListener("dragleave", e => { if(!e.relatedTarget) dz.classList.remove("hot"); });
 document.addEventListener("drop", e => { if(!S.user) return; e.preventDefault(); dz.classList.remove("hot"); openModal(e.dataTransfer.getData("text")); });
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape"){ closeModal(); closeAsk(); closeCh(); $("remBg").classList.remove("open"); if($("tourBg").classList.contains("open")) endTour(); }
+  if(e.key === "Escape"){ closeModal(); closeAsk(); closeCh(); $("remBg").classList.remove("open"); closeTour(); closeExt(); }
   if(e.key === "/" && S.user && !modalOpen() && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){ e.preventDefault(); showView("today"); $("gameSearch").focus(); }
   if((e.key === "Enter" || e.key === " ") && document.activeElement?.dataset?.toggle){ e.preventDefault(); toggleRow(document.activeElement); }
   if(e.key === "Enter" && (e.metaKey || e.ctrlKey) && $("modalBg").classList.contains("open")) saveDetected();
@@ -1529,14 +1544,14 @@ const extState = () => document.documentElement.dataset.mindclubExt || "";
 window.addEventListener("message", e => {
   if(e.source !== window || e.origin !== location.origin || !e.data?.__mindclubExt) return;
   if(e.data.type === "connected"){
-    toast(e.data.ok ? "Extension connected. Results now log from the game page when you tap Share." : "Couldn't connect the extension");
+    if(e.data.ok) openExt(); else toast("Couldn't connect the extension");
   }
   render();
+  if($("extBg").classList.contains("open")) paintExt();
 });
 
 async function connectExtension(){
-  if(!extState()) return toast("Install the Mindclub extension first, then click Connect in it",
-    CAN_EXT && { label: "Install", run: () => window.open(EXT_URL, "_blank", "noopener") });
+  if(!extState()) return openExt("We can't see the extension in this browser yet. Add it first, then try again.");
   const { data: token, error } = await sb.rpc("create_device_token", { p_label: "Chrome extension" });
   if(error) return toast("Couldn't connect the extension: " + error.message);
   window.postMessage({ __mindclubSite: true, type: "connect", token }, location.origin);
@@ -1547,20 +1562,50 @@ async function disconnectExtension(quiet){
   if(!quiet) toast("Extension disconnected");
 }
 
+const BROWSER = /Edg\//.test(navigator.userAgent) ? "Edge" : navigator.brave ? "Brave" : "Chrome";
+function openExt(warn){ paintExt(warn); $("extBg").classList.add("open"); }
+function closeExt(){ $("extBg").classList.remove("open"); }
+$("extBg").onclick = e => { if(e.target.id === "extBg") closeExt(); };
+// Where the icon hides: browsers put new extensions behind the puzzle-piece button.
+const PUZZLE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V21H4z"/></svg>`;
+const PIN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>`;
+const pinHelp = () => `<div class="pinhelp">
+    <b>Where's its icon?</b>
+    <div class="pinart" aria-hidden="true">
+      <div class="pbar"><span class="purl">mindclub.in</span><span class="ppuz">${PUZZLE}</span></div>
+      <div class="pmenu"><img src="icon-192.png" alt="" width="20" height="20">Mindclub<span class="ppin">${PIN}</span></div>
+    </div>
+    <div class="muted">Click the puzzle piece at the top right of ${BROWSER}, then the pin next to Mindclub. After that the icon stays in view, and clicking it shows your latest results.</div>
+  </div>`;
+function paintExt(warn){
+  const st = extState(), on = st === "connected";
+  $("extTitle").textContent = on ? "The extension is on" : st ? "One step left" : "Log without pasting";
+  $("extBody").innerHTML = on
+    ? `<p class="extp">Play a game and tap its <b>Share</b> button. The result logs itself, and a note on the game page confirms it. There's nothing to open.</p>
+       ${pinHelp()}
+       <div class="mfoot"><button class="btn ghost" data-act="extoff">Disconnect</button><button class="btn primary" data-act="extclose">Done</button></div>`
+    : st
+    ? `<p class="extp">The extension is installed. Connect it, and your results log themselves when you tap Share in a game.</p>
+       <div class="mfoot"><button class="btn ghost" data-act="extclose">Not now</button><button class="btn primary" data-act="exton">Connect</button></div>`
+    : `<p class="extp">With the Mindclub extension, your result is logged the moment you tap Share in a game.</p>
+       ${warn ? `<div class="notice err">${esc(warn)}</div>` : ""}
+       <ol class="extsteps">
+         <li><div><b>Add it to ${BROWSER}</b><span>Opens the Chrome Web Store in a new tab.</span></div><a class="btn primary" href="${EXT_URL}" target="_blank" rel="noopener">Add to ${BROWSER}</a></li>
+         <li><div><b>Come back here</b><span>We'll connect it for you.</span></div><button class="btn dark" data-act="extadded">I've added it</button></li>
+       </ol>
+       <div class="mfoot"><button class="btn ghost" data-act="extclose">Close</button></div>`;
+}
+
 function renderAuto(){
   const el = $("howPanel"); if(!el) return;
-  el.hidden = extState() === "connected";
-  if(extState() === "connected"){
-    el.innerHTML = `<h3>Extension connected</h3><ol>
-      <li>Click <b>Play</b> to open the game in a new tab.</li>
-      <li>Finish it and tap the game's <b>Share</b> button.</li>
-      <li>It's logged. You don't need to come back here.</li></ol>
-      <button class="linkbtn" data-act="extoff">Disconnect extension</button>`;
-    return;
-  }
+  $("navExt").hidden = !CAN_EXT;
+  $("extSt").textContent = extState() === "connected" ? "On" : extState() ? "Connect" : "Add";
+  $("extSt").classList.toggle("on", extState() === "connected");
+  el.hidden = extState() === "connected";   // the sidebar says it's on
+  if(el.hidden) return;
   if(extState() === "installed"){
     el.innerHTML = `<h3>Connect the extension</h3>
-      <p class="note" style="margin-top:0">The Mindclub extension is installed. Connect it and results log straight from the game page when you tap Share.</p>
+      <p class="note" style="margin-top:0">It's installed. Connect it and results log themselves when you tap Share in a game.</p>
       <button class="btn primary" data-act="exton" style="width:100%;justify-content:center">Connect extension</button>`;
     return;
   }
@@ -1572,9 +1617,8 @@ function renderAuto(){
   // Desktop Chrome/Brave/Edge without the extension: it's the easiest way, so offer it first.
   if(CAN_EXT && !extState()){
     el.innerHTML = `<h3>Log without pasting</h3>
-      <p class="note" style="margin-top:0">Add the Mindclub extension. Tap <b>Share</b> in a game and it's logged, right there on the game page.</p>
-      <a class="btn primary" href="${EXT_URL}" target="_blank" rel="noopener" style="width:100%;justify-content:center">Add to ${/Brave|Edg\//.test(navigator.userAgent) || navigator.brave ? "browser" : "Chrome"}, free</a>
-      <p class="note">After it's installed, come back here and click <b>Connect</b>.</p>
+      <p class="note" style="margin-top:0">The extension logs your result when you tap <b>Share</b> in a game.</p>
+      <button class="btn primary" data-act="ext" style="width:100%;justify-content:center">Set it up</button>
       <details><summary>Other ways to log</summary>${autoOn()
         ? `<p class="note">Auto-log is on: come back to this tab after tapping Share. <button class="linkbtn" data-act="autooff">Turn off</button></p>`
         : clipPermission === "prompt" || clipPermission === "granted"
@@ -1619,47 +1663,54 @@ $("gameSearch").addEventListener("input", render);
 $("gameSearch").addEventListener("keydown", e => { if(e.key === "Escape"){ e.target.value = ""; render(); e.target.blur(); } });
 $("pickSearch").addEventListener("input", renderPicker);
 
-/* ================= first-login tour =================
-   Five short cards. Shown once per browser after the first sign-in; "How it works" in the sidebar replays it. */
-const TOUR_KEY = "mc-tour-1";
-const mockRow = (id, r, cls = "") => { const g = G(id); return `<div class="mrow">${iconHtml(g)}${g.name}<span class="r ${cls}">${r}</span></div>`; };
-const TOUR = [
-  { art: `<div class="big">mindclub</div>`, title: "Your daily puzzles, in one place",
-    text: "Wordle, Connections, Queens, Krillion and more: log the ones you play and see your friends' results right next to yours." },
-  { art: () => `<div class="mock">${mockRow("wordle", "Play →")}${mockRow("connections", "✓ Perfect", "good")}</div>`,
-    title: "Play, then log it",
-    text: () => extState() === "connected" ? "Hit Play to open a game. When you finish, tap the game's own Share button. The extension logs it for you."
-      : TOUCH ? "Hit Play to open a game. When you finish, tap the game's Share button, come back and tap Paste."
-      : `Hit Play to open a game. When you finish, tap the game's Share button, then press ${KEYV} anywhere here.`,
-    extra: () => CAN_EXT && !extState() ? `<a class="btn primary" href="${EXT_URL}" target="_blank" rel="noopener">Get the extension: no pasting</a>` : "" },
-  { art: () => `<div class="mock">${mockRow("queens", "1:07", "blur")}${mockRow("waffle", "5/5 ★", "blur")}</div>`, title: "No spoilers",
-    text: "Friends' scores stay blurred until you've played the same puzzle. Play first, then see how you did." },
-  { art: () => `<div class="mock"><div class="mrow"><div class="av" style="background:#e8457f">M</div>@maya<span class="r good">Following</span></div><div class="mrow"><div class="av" style="background:#0891b2">S</div>@sam_k<span class="r">Follow</span></div></div>`,
-    title: "Bring your friends", text: "Follow people by their @handle, or send them your link. You see results from everyone you follow.",
-    extra: () => `<button class="btn ghost" data-act="copylink">Copy my link</button>` },
-  { art: () => `<div class="mock">${["Maya","You","Sam"].map((n, i) => `<div class="mrow"><span class="r ${i ? "" : "pink"}" style="margin:0;width:14px">${i + 1}</span>${n}<span class="r ${i ? "" : "pink"}">${[4,3,1][i]} wins</span></div>`).join("")}</div>`,
-    title: "Win the week", text: "Every puzzle you both play is a head-to-head: the best score wins. The weekly board shows who's ahead, and you can challenge followers to beat your score." },
+/* ================= how it works =================
+   A short looping animation in three steps (play, paste, compare), on the landing page and behind "How it works".
+   Each step redraws the stage, which restarts its CSS animations. It only runs while it's on screen, can be
+   paused, and stands still for people who ask their device for less motion. */
+const HOW = [
+  { ms: 4400, name: "Play", cap: () => "Play a puzzle, then tap its Share button.",
+    art: () => `<div class="hgrid">${"nynnn nggny ggggg".replace(/ /g, "").split("").map((c, i) => `<i class="${c}" style="--i:${i}"></i>`).join("")}</div>
+      <div class="hshare">Share<span class="htap"></span></div><div class="hcopied">Copied</div>` },
+  { ms: 3900, name: "Log", cap: () => extState() === "connected" ? "The extension logs it for you." : TOUCH ? "Come back here and tap Paste." : `Come back here and press ${KEYV}.`,
+    art: () => `<div class="hbox"><div class="hkey">${extState() === "connected" ? "Extension" : TOUCH ? "Paste" : KEYV}</div>
+      <pre class="hpaste">Wordle 1,989 3/6\n⬛🟨⬛⬛⬛\n⬛🟩🟩⬛🟨\n🟩🟩🟩🟩🟩</pre></div><div class="hok">✓ Wordle saved</div>` },
+  { ms: 5200, name: "Compare", cap: () => "Friends' scores unlock once you've played.",
+    art: () => `<div class="hrows">${[["You", "3/6", "var(--ink)"], ["Maya", "4/6", "#3e8fb0"], ["Sam", "5/6", "#8a5cc2"]].map(([n, r, c], i) =>
+      `<div class="hrow ${i ? "" : "me"}" style="--i:${i}"><span class="hrk">${i + 1}</span><span class="av" style="background:${c}${i ? "" : ";color:var(--bg)"}">${n[0]}</span>${n}<span class="hres">${r}</span></div>`).join("")}</div>
+      <div class="hok">You won today</div>` },
 ];
-let tourAt = 0;
-const val = v => typeof v === "function" ? v() : (v || "");
-function openTour(i){ tourAt = i; paintTour(); $("tourBg").classList.add("open"); }
-function paintTour(){
-  const t = TOUR[tourAt];
-  $("tourArt").innerHTML = val(t.art);
-  $("tourStep").textContent = `${tourAt + 1} of ${TOUR.length}`;
-  $("tourTitle").textContent = t.title;
-  $("tourText").textContent = val(t.text);
-  $("tourExtra").innerHTML = val(t.extra);
-  $("tourExtra").hidden = !val(t.extra);
-  $("tourDots").innerHTML = TOUR.map((_, i) => `<i class="${i === tourAt ? "on" : ""}"></i>`).join("");
-  $("tourBack").textContent = tourAt ? "Back" : "Skip";
-  $("tourNext").textContent = tourAt === TOUR.length - 1 ? "Let's play" : "Next";
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function mountHow(el){
+  let at = 0, timer = null, visible = false, paused = CALM;
+  el.innerHTML = `<div class="hstage" aria-hidden="true"></div><p class="hcap"></p>
+    <div class="hsteps">${HOW.map((s, i) => `<button type="button" data-how="${i}"><i></i><span>${i + 1}. ${s.name}</span></button>`).join("")}
+    <button type="button" class="hpause" data-how="pause"></button></div>`;
+  const stage = el.querySelector(".hstage"), pauseBtn = el.querySelector(".hpause");
+  const show = i => {
+    at = i; clearTimeout(timer);
+    const running = visible && !paused;
+    el.classList.toggle("still", paused);
+    stage.innerHTML = `<div class="hs hs${i + 1}">${HOW[i].art()}</div>`;
+    el.querySelector(".hcap").textContent = HOW[i].cap();
+    el.style.setProperty("--ms", HOW[i].ms + "ms");
+    el.querySelectorAll("[data-how]:not(.hpause)").forEach((b, n) => {
+      b.classList.remove("on"); void b.offsetWidth;   // restart the progress bar
+      b.classList.toggle("on", n === i); b.classList.toggle("past", n < i); b.setAttribute("aria-pressed", n === i);
+    });
+    pauseBtn.textContent = paused ? "▶" : "❚❚"; pauseBtn.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
+    if(running) timer = setTimeout(() => show((at + 1) % HOW.length), HOW[i].ms);
+  };
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-how]"); if(!b) return;
+    if(b.dataset.how === "pause") paused = !paused;
+    show(b.dataset.how === "pause" ? at : +b.dataset.how);
+  });
+  show(0);
+  new IntersectionObserver(([x]) => { if(x.isIntersecting === visible) return; visible = x.isIntersecting; visible ? show(at) : clearTimeout(timer); }, { threshold: .3 }).observe(el);
+  return show;
 }
-function tourGo(d){
-  if(d < 0 && !tourAt) return endTour();
-  if(d > 0 && tourAt === TOUR.length - 1) return endTour();
-  tourAt += d; paintTour();
-}
-function endTour(){ local.set(TOUR_KEY, true); $("tourBg").classList.remove("open"); }
-const isNewAccount = () => !S.mine.length && Date.now() - new Date(S.user?.created_at || 0) < 864e5;
-$("tourBg").onclick = e => { if(e.target.id === "tourBg") endTour(); };
+mountHow($("howLanding"));
+const tourShow = mountHow($("howTour"));
+function openTour(){ $("tourExt").hidden = !CAN_EXT || extState() === "connected"; $("tourBg").classList.add("open"); tourShow(0); }
+function closeTour(){ $("tourBg").classList.remove("open"); }
+$("tourBg").onclick = e => { if(e.target.id === "tourBg") closeTour(); };

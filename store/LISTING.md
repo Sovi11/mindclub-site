@@ -31,7 +31,7 @@ This extension removes the boring part. When you tap a supported game's own Shar
 
 Privacy: the extension only looks at the text a game copies when you tap Share, and only on supported game sites. Anything that isn't a game result is dropped inside your browser and never sent. No ads, no analytics, no tracking.
 
-Getting started: install, click the Mindclub icon, then Connect. Sign in on Mindclub (email link, or try it as a guest) and the extension connects itself.
+Getting started: install it and Mindclub opens. Sign in there (email link, or try it as a guest) and the extension connects itself. There's nothing to open after that.
 
 Mindclub is an independent project and isn't affiliated with any puzzle's publisher.
 ```
@@ -102,3 +102,5 @@ Item ID `mbjkoedlkpmpnnkhfnbdiopgcekjojam`. The site links to it (`EXT_URL` in a
 v1.2.0 (Hollow Chess, new look) adds the hollowchess.com site, so its host-permission justification above now names it.
 To ship an update: bump `version` in extension/manifest.json, run `pwsh store/build.ps1`, upload the zip under Package, submit.
 v1.3.0 (Zetamac) adds arithmetic.zetamac.com: zetamac.js reads the score from the end screen when a game ends (Zetamac has no Share button) and logs it like a share. Host-permission justification: "Reads your Zetamac score when a game ends, to log it to your Mindclub account."
+
+v1.4.0 (easier start) opens Mindclub right after installing, so the extension connects itself. No new permissions.

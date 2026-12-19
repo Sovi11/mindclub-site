@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=40">
+<link rel="stylesheet" href="styles.css?v=41">
 </head>
 <body>
 
@@ -45,42 +45,38 @@
   <section class="hero">
     <h1>mind<span>club</span></h1>
     <div class="heroinvite" id="heroInvite" hidden></div>
-    <p class="tagline">Your daily puzzles, with friends. Log Wordle, Connections, Strands, Queens and more in one place, see how your friends did, and challenge them to beat you.</p>
-    <!-- Live demo: paste a real result (or pick a sample) and see it ranked against two demo friends. -->
-    <div class="democard live" id="demoCard">
-      <label class="dtry" for="demoPaste"><b>Try it with today's result</b>
-        <span>Paste the text from your game's Share button. It stays in your browser.</span></label>
-      <textarea id="demoPaste" rows="3" spellcheck="false" placeholder="Wordle 1,989 3/6&#10;&#10;⬛🟨⬛⬛⬛&#10;🟩🟩🟩🟩🟩"></textarea>
-      <div class="dsamples"><span>Or try a sample:</span>
-        <button type="button" class="chip" data-demo="Wordle">Wordle</button>
-        <button type="button" class="chip" data-demo="Connections">Connections</button>
-        <button type="button" class="chip" data-demo="Queens">Queens</button>
-        <button type="button" class="chip" data-demo="Mini">The Mini</button></div>
-      <div id="demoBoard" aria-live="polite"></div>
-    </div>
+    <p class="tagline">Play your daily puzzles. <span>See which friend won.</span></p>
+    <p class="subline">Wordle, Connections, Queens and 19 more. No spoilers: scores stay hidden until you've played.</p>
     <div class="cta">
       <button class="btn primary big" id="guestBtn" data-act="guest" type="button">Try it now</button>
       <a class="btn ghost big" href="#signin" data-act="toemail">Sign in</a>
+      <span class="ctanote">No sign-up needed</span>
     </div>
-    <div class="ctanote">No sign-up needed to try it. Free, no ads.</div>
     <div class="notice err" id="guestNotice" hidden></div>
 
-
-
-    <div class="points">
-      <div><b>Log in seconds</b><span>Tap Share in the game, then Paste here. Or install the <a href="https://chromewebstore.google.com/detail/mindclub/mbjkoedlkpmpnnkhfnbdiopgcekjojam" target="_blank" rel="noopener">Chrome extension</a> and it logs itself.</span></div>
-      <div><b>No spoilers</b><span>Friends' scores stay hidden until you've played the same puzzle.</span></div>
-      <div><b>Follow and challenge</b><span>Follow friends by @handle and challenge your followers to beat your score.</span></div>
-    </div>
-    <div class="gamechips" id="gameChips"></div>
-    <nav class="seolinks" aria-label="Games">
+    <div class="hiw" id="howLanding"></div>
+    <details class="owntry">
+      <summary>Already played today? Try it with your own result</summary>
+      <!-- Live demo: paste a real result (or pick a sample) and see it ranked against two demo friends. -->
+      <div class="democard live" id="demoCard">
+        <label class="dtry" for="demoPaste"><span>Paste the text from your game's Share button. It stays in your browser.</span></label>
+        <textarea id="demoPaste" rows="3" spellcheck="false" placeholder="Wordle 1,989 3/6&#10;&#10;⬛🟨⬛⬛⬛&#10;🟩🟩🟩🟩🟩"></textarea>
+        <div class="dsamples"><span>Or try a sample:</span>
+          <button type="button" class="chip" data-demo="Wordle">Wordle</button>
+          <button type="button" class="chip" data-demo="Connections">Connections</button>
+          <button type="button" class="chip" data-demo="Queens">Queens</button>
+          <button type="button" class="chip" data-demo="Mini">The Mini</button></div>
+        <div id="demoBoard" aria-live="polite"></div>
+      </div>
+    </details>
+    <nav class="seolinks" aria-label="Games"><span>Works with</span>
       <a href="/wordle/">Wordle</a> <a href="/connections/">Connections</a> <a href="/strands/">Strands</a> <a href="/mini/">The Mini</a>
       <a href="/queens/">Queens</a> <a href="/tango/">Tango</a> <a href="/zip/">Zip</a> <a href="/pips/">Pips</a> <a href="/pinpoint/">Pinpoint</a>
       <a href="/crossclimb/">Crossclimb</a> <a href="/minisudoku/">Mini Sudoku</a> <a href="/quordle/">Quordle</a> <a href="/octordle/">Octordle</a>
       <a href="/waffle/">Waffle</a> <a href="/worldle/">Worldle</a> <a href="/globle/">Globle</a> <a href="/framed/">Framed</a> <a href="/nerdle/">Nerdle</a>
       <a href="/krillion/">Krillion</a> <a href="/hollowchess/">Hollow Chess</a> <a href="/puzzlerush/">Puzzle Rush</a> <a href="/zetamac/">Zetamac</a> · <a href="/games/">All games</a>
     </nav>
-    <a class="privlink" href="privacy.html">Privacy</a>
+    <div class="landlinks"><a href="https://chromewebstore.google.com/detail/mindclub/mbjkoedlkpmpnnkhfnbdiopgcekjojam" target="_blank" rel="noopener">Chrome extension</a><a href="about.html">About</a><a href="privacy.html">Privacy</a></div>
   </section>
   <section class="form" id="signin">
     <div class="authcard">
@@ -122,6 +118,7 @@
       <button data-view="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5.5-4-6.5"/></svg>People</button>
       <button data-view="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Games</button>
       <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>My history</button>
+      <button data-act="ext" id="navExt" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V21H4z"/></svg>Extension<span class="navst" id="extSt"></span></button>
     </nav>
     <div class="foot">
       <div class="me-row" style="padding:0;margin-bottom:12px">
@@ -158,12 +155,19 @@
       <div class="panel streakbar" id="streakBar" hidden></div>
       <div class="panel donecard" id="doneCard" hidden></div>
 
+      <div class="panel startbar" id="startBar" hidden>
+        <div class="itext"><b>Pick a game and hit Play</b>
+          <div class="muted" id="startHint"></div></div>
+        <button class="btn ghost" data-act="tour">See how it works</button>
+      </div>
+
       <div class="panel guestbar" id="guestBar" hidden>
-        <div class="gtext"><b>You're using a guest account</b>
-          <div class="muted" id="guestHint">It only lives in this browser. Add your email to keep your results and followers, and to sign in on other devices.</div></div>
-        <form class="wrow" id="keepForm">
+        <div class="gtext"><b>You're a guest</b>
+          <div class="muted" id="guestHint">Your results are only saved in this browser.</div></div>
+        <button class="btn ghost" id="keepOpen" data-act="keepopen">Keep my account</button>
+        <form class="wrow" id="keepForm" hidden>
           <input class="field" id="keepEmail" type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email">
-          <button class="btn dark" type="submit">Keep my account</button>
+          <button class="btn dark" type="submit">Email me a link</button>
           <button class="btn gbtn" data-act="googlekeep" type="button"><svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Keep it with Google</button>
         </form>
         <div class="notice err" id="keepErr" hidden></div>
@@ -309,7 +313,7 @@
   </main>
 
   <aside class="rail">
-    <div class="panel">
+    <div class="panel" id="streakPanel">
       <h3>Your streak</h3>
       <div class="streakbig"><span class="n serif" id="streakN">0</span><span class="muted" id="streakLbl">days</span></div>
       <div class="week" id="week"></div>
@@ -400,30 +404,32 @@
   </form>
 </div>
 
-<!-- first-login tour -->
+<!-- how it works: the same short animation as the landing page -->
 <div class="modal-bg" id="tourBg">
   <div class="modal tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
-    <div class="tourart" id="tourArt"></div>
-    <div class="tourbody">
-      <div class="eyebrow" id="tourStep"></div>
-      <h2 id="tourTitle"></h2>
-      <p id="tourText"></p>
-      <div class="textra" id="tourExtra"></div>
-      <div class="tourfoot">
-        <div class="dots" id="tourDots"></div>
-        <button class="btn ghost" data-act="tourback" id="tourBack">Back</button>
-        <button class="btn primary" data-act="tournext" id="tourNext">Next</button>
-      </div>
+    <h2 id="tourTitle">How Mindclub works</h2>
+    <div class="hiw" id="howTour"></div>
+    <div class="mfoot">
+      <button class="btn ghost" data-act="ext" id="tourExt" hidden>Skip the pasting</button>
+      <button class="btn primary" data-act="tourclose">Got it</button>
     </div>
+  </div>
+</div>
+
+<!-- browser extension: add it, connect it, find its icon -->
+<div class="modal-bg" id="extBg">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="extTitle">
+    <h2 id="extTitle"></h2>
+    <div id="extBody"></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=40"></script>
-<script src="parser.js?v=40"></script>
-<script src="app.js?v=40"></script>
+<script src="config.js?v=41"></script>
+<script src="parser.js?v=41"></script>
+<script src="app.js?v=41"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

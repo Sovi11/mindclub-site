@@ -18,6 +18,10 @@ const siteUrl = C.siteUrl, connectUrl = C.siteUrl + "?connect=extension";
 const SITE_PREFIXES = [siteUrl, "https://www.mindclub.in/", "https://sovi11.github.io/mindclub-site/"];
 const isSite = url => { try { const h = new URL(url).href; return SITE_PREFIXES.some(p => h.startsWith(p)); } catch (e) { return false; } };
 
+// Right after installing, open Mindclub, which connects the extension. Otherwise nothing visible happens:
+// the icon is hidden behind the puzzle piece, and tabs that were already open can't see a new extension.
+chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === "install") chrome.tabs.create({ url: connectUrl }); });
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return;
   if (msg?.type === "share") {

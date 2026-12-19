@@ -23,9 +23,11 @@ test("manifest content-script files exist and match config", () => {
 function worker({ token = null, rpc = () => ({ status: 200, body: "saved" }) } = {}) {
   const store = token ? { token } : {};
   const calls = [];
-  let listener;
+  const opened = [];
+  let listener, installed;
   const chrome = {
-    runtime: { id: "ext", onMessage: { addListener: f => (listener = f) } },
+    runtime: { id: "ext", onMessage: { addListener: f => (listener = f) }, onInstalled: { addListener: f => (installed = f) } },
+    tabs: { create: o => opened.push(o.url) },
     storage: { local: {
       get: async k => Object.fromEntries([k].flat().filter(x => x in store).map(x => [x, store[x]])),
       set: async o => Object.assign(store, o),
@@ -45,7 +47,7 @@ function worker({ token = null, rpc = () => ({ status: 200, body: "saved" }) } =
   const send = (msg, sender = { id: "ext" }) => new Promise(res => {
     if (listener(msg, sender, res) !== true) res(undefined);
   });
-  return { send, store, calls };
+  return { send, store, calls, opened, install: reason => installed({ reason }) };
 }
 
 const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
@@ -110,4 +112,13 @@ test("connect is only accepted from the Mindclub site", async () => {
   assert.equal(w.store.token, TOKEN);
   await w.send({ type: "disconnect" }, site);
   assert.equal(w.store.token, undefined);
+});
+
+test("installing opens Mindclub to connect; updates don't", () => {
+  const w = worker();
+  w.install("update");
+  assert.deepEqual(w.opened, []);
+  w.install("install");
+  assert.equal(w.opened.length, 1);
+  assert.match(w.opened[0], /\?connect=extension$/);
 });
