@@ -92,7 +92,7 @@ No account needed:
 1. Click the extension icon, then "Connect to Mindclub". The Mindclub site opens.
 2. Click "Try it now" to start a guest account. The extension connects by itself ("Extension connected" toast).
 3. Open https://krillion.io/ (or any NYT game, e.g. https://www.nytimes.com/games/wordle), finish the puzzle and tap the game's Share button.
-4. A "Mindclub: … logged" toast appears bottom-right, and the result shows on the Mindclub Today page and in the extension popup.
+4. A "Mindclub: … logged" toast appears bottom-right, and the result shows on the Mindclub Games page and in the extension popup.
 ```
 
 ## Published

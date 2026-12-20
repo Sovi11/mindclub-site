@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=42">
+<link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body>
 
@@ -112,18 +112,16 @@
   <aside class="side">
     <div class="logo">mind<span>club</span></div>
     <nav class="nav" id="nav">
-      <button data-view="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Today</button>
+      <button data-view="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Games</button>
+      <button data-view="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5.5-4-6.5"/></svg>People</button>
+      <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Profile<span class="navst" id="profSt" hidden></span></button>
       <button data-view="challenges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>Challenges<span class="badge" id="chBadge" hidden></span></button>
       <button data-view="leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></svg>Leaderboard</button>
-      <button data-view="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5.5-4-6.5"/></svg>People</button>
-      <button data-view="games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>Games</button>
-      <button data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>My history</button>
       <button data-act="ext" id="navExt" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V21H4z"/></svg>Extension<span class="navst" id="extSt"></span></button>
     </nav>
     <div class="foot">
       <div class="me-row" style="padding:0;margin-bottom:12px">
-        <div class="av" id="meAv"></div>
-        <div><div class="name" id="meName"></div><div class="handle" id="meHandle"></div><button data-act="rename">Edit profile</button> · <button data-act="signout">Sign out</button></div>
+        <button class="mebtn" data-view="history" aria-label="Your profile"><span class="av" id="meAv"></span><span><span class="name" id="meName"></span><span class="handle" id="meHandle"></span></span></button>
       </div>
       <div class="hints"><kbd id="keyHint">⌘V</kbd> anywhere to log a result.<br>
       <kbd>L</kbd> opens the log box.</div>
@@ -140,7 +138,7 @@
       <div class="top">
         <div>
           <div class="eyebrow"><span id="todaySub"></span><span class="streakpill" id="streakPill" hidden></span></div>
-          <h1 id="hello">Today</h1>
+          <h1>Today's games</h1>
         </div>
         <button class="btn primary" data-act="log">+ Log a result</button>
       </div>
@@ -159,49 +157,6 @@
         <div class="itext"><b>Pick a game and hit Play</b>
           <div class="muted" id="startHint"></div></div>
         <button class="btn ghost" data-act="tour">See how it works</button>
-      </div>
-
-      <div class="panel guestbar" id="guestBar" hidden>
-        <div class="gtext"><b>You're a guest</b>
-          <div class="muted" id="guestHint">Your results are only saved in this browser.</div></div>
-        <button class="btn ghost" id="keepOpen" data-act="keepopen">Keep my account</button>
-        <form class="wrow" id="keepForm" hidden>
-          <input class="field" id="keepEmail" type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email">
-          <button class="btn dark" type="submit">Email me a link</button>
-          <button class="btn gbtn" data-act="googlekeep" type="button"><svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Keep it with Google</button>
-        </form>
-        <div class="notice err" id="keepErr" hidden></div>
-      </div>
-
-      <div class="panel welcome" id="welcome" hidden>
-        <h2>Welcome to Mindclub</h2>
-        <div class="muted">Two steps to get set up.</div>
-        <div class="wstep" id="wName">
-          <div class="wnum">1</div>
-          <div class="wbody">
-            <b>Your name and handle</b>
-            <div class="muted">Your handle is how friends find you, like @sam_k.</div>
-            <form class="wrow" id="nameForm">
-              <input class="field" id="nameInput" maxlength="40" required placeholder="Your first name" aria-label="Name">
-              <input class="field" id="handleInput" maxlength="21" required placeholder="handle" aria-label="Handle">
-              <button class="btn dark" type="submit">Save</button>
-            </form>
-            <div class="notice err" id="nameErr" hidden></div>
-          </div>
-        </div>
-        <div class="wstep">
-          <div class="wnum">2</div>
-          <div class="wbody">
-            <b>Follow your friends</b>
-            <div class="muted">Send them your link, or find them by handle. You see results from people you follow, and you can challenge people who follow you.</div>
-            <div class="wrow">
-              <button class="btn primary" data-act="copylink">Copy my link</button>
-              <button class="btn ghost" data-view="people">Find people</button>
-            </div>
-          </div>
-        </div>
-        <div class="wfoot"><span class="muted">You can also log games on your own below while you wait for friends.</span>
-          <button class="linkbtn" data-act="wdone">Done, hide this</button></div>
       </div>
 
       <div class="dropzone back" id="backBanner">
@@ -247,18 +202,18 @@
     </section>
 
     <section class="view" id="view-people">
-      <div class="top"><div><h1>People</h1><div class="sub">Follow friends to see their results. People who follow you can be challenged.</div></div></div>
+      <div class="top"><div><h1>People</h1><div class="sub">Follow people to compare scores with them.</div></div>
+        <button class="btn primary" data-act="copylink">Invite a friend</button></div>
       <div class="panel">
         <h3>Find someone</h3>
         <form class="suggestform" id="findForm" autocomplete="off">
-          <input class="field" id="findInput" maxlength="21" placeholder="Their handle, like sam_k" aria-label="Handle to search">
+          <input class="field" id="findInput" maxlength="21" placeholder="Their username, like sam_k" aria-label="Username to search" autocapitalize="none" spellcheck="false">
         </form>
         <div class="plist" id="findList"></div>
       </div>
-      <div class="panel">
-        <h3>Your link</h3>
-        <div class="nofriends" style="margin-bottom:10px">Anyone who opens this link can follow you in one click.</div>
-        <div class="invite"><code class="profileLink"></code><button class="btn dark" data-act="copylink">Copy</button></div>
+      <div class="panel" id="sugPanel" hidden>
+        <h3>People to follow</h3>
+        <div class="plist" id="sugList"></div>
       </div>
       <div class="tabs" role="tablist">
         <button class="tab on" data-ptab="following" role="tab">Following <span id="followingN"></span></button>
@@ -268,15 +223,16 @@
     </section>
 
     <section class="view" id="view-games">
-      <div class="top"><div><h1>Games</h1><div class="sub">Pick the games you play, and suggest ones Mindclub should add.</div></div></div>
+      <div class="top"><div><h1>Choose games</h1><div class="sub">Pick the games you play, and suggest ones Mindclub should add.</div></div>
+        <button class="btn ghost" data-view="today">Back to Games</button></div>
       <div class="panel">
-        <h3>Show on Today <small id="pickCount"></small></h3>
+        <h3>Games you play <small id="pickCount"></small></h3>
         <label class="searchbar small" for="pickSearch">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="pickSearch" type="search" placeholder="Filter games" autocomplete="off" spellcheck="false" aria-label="Filter games">
         </label>
         <div class="picker" id="picker"></div>
-        <div class="muted" style="margin-top:12px">Hidden games still show on Today on days you log them, and friends still see your results.</div>
+        <div class="muted" style="margin-top:12px">Hidden games still show in Games on days you log them, and friends still see your results.</div>
       </div>
       <div class="panel">
         <h3>Suggest a game</h3>
@@ -292,7 +248,33 @@
     </section>
 
     <section class="view" id="view-history">
-      <div class="top"><div><h1>My history</h1><div class="sub">Every result you've logged, and how you're improving.</div></div></div>
+      <div class="top"><div><h1>Profile</h1><div class="sub">Your username, your stats and everything you've logged.</div></div>
+        <button class="btn ghost" data-act="signout">Sign out</button></div>
+      <div class="panel profcard">
+        <div class="profhead"><span class="av" id="pfAv"></span><div><div class="pfname" id="pfName"></div><div class="handle" id="pfHandle"></div></div></div>
+        <form class="profform" id="nameForm">
+          <div><label class="flabel" for="handleInput">Username</label>
+            <div class="atfield"><span>@</span><input class="field" id="handleInput" maxlength="21" required placeholder="sam_k" autocapitalize="none" spellcheck="false" autocomplete="off"></div></div>
+          <div><label class="flabel" for="nameInput">Name</label>
+            <input class="field" id="nameInput" maxlength="40" required placeholder="Your first name" autocomplete="given-name"></div>
+          <button class="btn dark" type="submit">Save</button>
+        </form>
+        <div class="muted pfhint" id="pfHint"></div>
+        <div class="notice err" id="nameErr" hidden></div>
+        <label class="flabel">Your link</label>
+        <div class="invite"><code class="profileLink"></code><button class="btn ghost" data-act="copylink">Copy</button></div>
+      </div>
+      <div class="panel guestbar" id="guestBar" hidden>
+        <div class="gtext"><b>You're a guest</b>
+          <div class="muted" id="guestHint">Your results are only saved in this browser.</div></div>
+        <button class="btn ghost" id="keepOpen" data-act="keepopen">Keep my account</button>
+        <form class="wrow" id="keepForm" hidden>
+          <input class="field" id="keepEmail" type="email" required placeholder="you@example.com" autocomplete="email" aria-label="Email">
+          <button class="btn dark" type="submit">Email me a link</button>
+          <button class="btn gbtn" data-act="googlekeep" type="button"><svg class="glogo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Keep it with Google</button>
+        </form>
+        <div class="notice err" id="keepErr" hidden></div>
+      </div>
       <div class="panel" id="progPanel" hidden>
         <h3>Your progress <small>Last 20 weeks</small></h3>
         <div class="proggames" id="progGames" role="group" aria-label="Game"></div>
@@ -356,22 +338,6 @@
   </div>
 </div>
 
-<!-- small text prompt (edit profile) -->
-<div class="modal-bg" id="askBg">
-  <form class="modal" id="askForm" role="dialog" aria-modal="true" aria-labelledby="askTitle">
-    <h2 id="askTitle"></h2>
-    <div class="muted" id="askDesc"></div>
-    <input class="field" id="askInput" required maxlength="60">
-    <label class="flabel" for="askInput2" id="askLabel2" hidden>Handle</label>
-    <input class="field" id="askInput2" maxlength="21" hidden>
-    <div class="notice err" id="askErr" hidden></div>
-    <div class="mfoot" style="margin-top:8px">
-      <button class="btn ghost" type="button" data-act="closeask">Cancel</button>
-      <button class="btn primary" id="askBtn" type="submit"></button>
-    </div>
-  </form>
-</div>
-
 <!-- new challenge -->
 <div class="modal-bg" id="chBg">
   <form class="modal" id="chForm" role="dialog" aria-modal="true" aria-labelledby="chTitle">
@@ -427,9 +393,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=42"></script>
-<script src="parser.js?v=42"></script>
-<script src="app.js?v=42"></script>
+<script src="config.js?v=43"></script>
+<script src="parser.js?v=43"></script>
+<script src="app.js?v=43"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

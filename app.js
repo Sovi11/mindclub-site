@@ -296,10 +296,8 @@ function avatar(uid, label){
 
 function render(){
   if(!S.user || !S.profile) return;
-  const now = new Date(), h = now.getHours();
-  const first = S.profile.display_name.split(" ")[0];
+  const now = new Date();
   const unnamed = isUnnamed();
-  $("hello").textContent = `${h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"}${unnamed ? "" : ", " + first}`;
   const shown = shownGames();
   // A brand-new account sees a short list and one thing to do. The rest appears after the first result.
   const fresh = isFresh(), pendingId = local.get("mc-pending")?.game;
@@ -310,20 +308,9 @@ function render(){
   $("todaySub").textContent = `${now.toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"})}${fresh ? "" : ` · ${done} of ${onToday.length} played`}`;
   $("gridFoot").innerHTML = short && onToday.length < GAMES.length ? `<button class="btn ghost" data-act="allgames">Show all ${GAMES.length} games</button>` : `${shown.length < GAMES.length ? `Showing ${shown.length} of ${GAMES.length} games. ` : ""}<button class="linkbtn" data-view="games">Choose games</button> or <button class="linkbtn" data-view="games">suggest one we're missing</button>`;
 
-  // First-run welcome: shown once. It goes away when your name and handle are set (unless you just set
-  // them here, so step 2 stays in view), when you have anyone to follow or be followed by, or when you hide it.
-  const fing = following(), fers = followers();
-  const setUp = !unnamed && !autoHandle(S.profile.handle);
-  $("welcome").hidden = fresh || S.people.length > 0 || !!local.get(WELCOME_KEY) || (setUp && !justNamed);
-  $("guestBar").hidden = !isGuest() || fresh || (!$("welcome").hidden && !keepShown);   // one set-up card at a time
+  const fing = following();
   $("streakPanel").hidden = $("lbPanel").hidden = fresh;
-  $("wName").classList.toggle("done", !unnamed && !autoHandle(S.profile.handle));
-  if(document.activeElement !== $("nameInput")) $("nameInput").value = unnamed ? "" : S.profile.display_name;
-  if(document.activeElement !== $("handleInput")) $("handleInput").value = autoHandle(S.profile.handle) ? "" : S.profile.handle;
-
-  $("meName").textContent = S.profile.display_name;
-  $("meHandle").textContent = "@" + S.profile.handle;
-  $("meAv").outerHTML = `<div class="av" id="meAv" style="background:var(--ink);color:var(--bg)">${esc(S.profile.display_name[0].toUpperCase())}</div>`;
+  renderProfile(unnamed, fresh);
   document.querySelectorAll(".profileLink").forEach(el => el.textContent = profileUrl());
 
   const pending = local.get("mc-pending");
@@ -473,12 +460,10 @@ function weekBoard(rows = S.board){
 /* ================= leaderboard page =================
    Friends: weekBoard() over this week or the last 30 days. Everyone: global_board(), which ranks every
    email account by points (10 x the share of players beaten on each puzzle) and never returns a score. */
-const WELCOME_KEY = "mc-welcome-done";
-let justNamed = false;
 const FRESH_GAMES = 6;
-let allGames = false, keepShown = false;
+let allGames = false;
 const isFresh = () => !S.mine.length && !following().length;
-function showKeep(){ keepShown = true; $("guestBar").hidden = false; $("keepOpen").hidden = true; $("keepForm").hidden = false; }
+function showKeep(){ $("keepOpen").hidden = true; $("keepForm").hidden = false; }
 let lbTab = "friends", lbPer = "week", lbSeq = 0;
 const lbData = { friends: {}, global: {} };
 const lbFrom = per => dayKey(per === "today" ? new Date() : per === "week" ? mondayOf(new Date()) : addDays(new Date(), -29));
@@ -529,7 +514,7 @@ function renderBoard(){
   }).join("");
   box.innerHTML = rows.length ? boardHead("Points") + html : `<div class="nofriends">Nobody has played ${per} yet.</div>`;
   if(isGuest()) box.innerHTML += `<div class="nofriends bnote">Guests aren't on this board. Add your email or Google to join it.</div>`;
-  else box.innerHTML += `<label class="optout"><input type="checkbox" data-act="onglobal" ${S.profile.on_global === false ? "" : "checked"}> Show me on this board</label>`
+  else box.innerHTML += `<label class="optout"><input type="checkbox" data-act="onglobal" ${S.profile.on_global === false ? "" : "checked"}> Show me here and in People to follow</label>`
     + (S.profile.on_global === false ? `<div class="nofriends bnote">You're hidden from everyone else. Only you see your row.</div>` : "");
 }
 
@@ -546,7 +531,7 @@ async function setOnGlobal(on){
   if(error) return toast("Couldn't save that: " + error.message);
   S.profile.on_global = on;
   lbData.global = {};
-  toast(on ? "You're on the global board" : "You're hidden from the global board");
+  toast(on ? "People can find you on the board again" : "You're hidden from the board and from People to follow");
   loadBoard();
 }
 
@@ -677,17 +662,51 @@ async function chAction(rpc, id, msg){
   toast(msg); loadSocial();
 }
 
+/* ================= profile ================= */
+let profDirty = false;   // typed but not saved: a background refresh must not overwrite it
+function renderProfile(unnamed, fresh){
+  const p = S.profile, starter = autoHandle(p.handle);
+  $("meName").textContent = $("pfName").textContent = p.display_name;
+  $("meHandle").textContent = $("pfHandle").textContent = "@" + p.handle;
+  $("meAv").textContent = $("pfAv").textContent = p.display_name[0].toUpperCase();
+  if(!profDirty){
+    $("nameInput").value = unnamed ? "" : p.display_name;
+    $("handleInput").value = starter ? "" : p.handle;
+  }
+  $("pfHint").textContent = starter ? `@${p.handle} is a starter username. Pick your own so friends can find you.` : "Friends find you by your username.";
+  $("guestBar").hidden = !isGuest();
+  // A small nudge in the menu, once there's something worth keeping.
+  $("profSt").hidden = fresh || !(starter || unnamed || isGuest());
+  $("profSt").textContent = starter || unnamed ? "Set up" : "Guest";
+}
+$("nameForm").addEventListener("input", () => profDirty = true);
+
 /* ================= people ================= */
+// People to follow: followers you don't follow back, then people from the Everyone leaderboard this month
+// (so nobody who hid themselves there shows up here).
+let suggested = null;
+async function loadSuggested(){
+  const { data, error } = await sb.rpc("global_board", { p_from: lbFrom("month"), p_to: dayKey() });
+  if(!error && S.user){ suggested = data || []; renderPeople(); }
+}
+function toFollow(){
+  const back = S.people.filter(p => p.follows_me && !p.i_follow);
+  const known = new Set([S.user.id, ...S.people.map(p => p.user_id)]);
+  const others = (suggested || []).filter(p => !known.has(p.user_id)).sort((a, b) => b.played - a.played)
+    .map(p => ({ user_id: p.user_id, display_name: p.display_name, handle: p.handle, i_follow: false, follows_me: false,
+                 why: `${p.played} puzzle${p.played === 1 ? "" : "s"} this month` }));
+  return back.concat(others).slice(0, 8);
+}
 let peopleTab = "following", found = [], invited = null;
-function personRow(p, hl, inList){
+function personRow(p, hl, inList, suggestion){
   const me = p.user_id === S.user.id;
-  const tag = p.follows_me && !me ? `<span> · follows you</span>` : "";
+  const tag = p.follows_me && !me ? `<span> · follows you</span>` : p.why ? `<span> · ${esc(p.why)}</span>` : "";
   let acts = "";
   if(me) acts = `<span class="gsub">That's you</span>`;
   else if(p.i_follow) acts = `<button class="btn ghost" data-unfollow="${p.user_id}">Following</button>`;
   else acts = `<button class="btn primary" data-follow="${p.user_id}">${p.follows_me ? "Follow back" : "Follow"}</button>`;
   // Challenges go to people who follow you (send_challenge enforces it).
-  if(!me && p.follows_me) acts = `<button class="btn ghost" data-chwith="${p.user_id}">Challenge</button>` + acts;
+  if(!me && p.follows_me && !suggestion) acts = `<button class="btn ghost" data-chwith="${p.user_id}">Challenge</button>` + acts;
   if(inList && peopleTab === "followers" && p.follows_me) acts += `<button class="linkbtn" data-rmfollower="${p.user_id}" title="Stop them following you">Remove</button>`;
   return `<div class="person ${hl ? "hl" : ""}">${avatar(p.user_id, p.display_name)}
     <div class="who"><b>${esc(p.display_name)}</b><span>@${esc(p.handle)}</span>${tag}</div><div class="acts">${acts}</div></div>`;
@@ -698,12 +717,15 @@ function renderPeople(){
   document.querySelectorAll("[data-ptab]").forEach(b => b.classList.toggle("on", b.dataset.ptab === peopleTab));
   const list = peopleTab === "following" ? fing : fers;
   $("peopleList").innerHTML = list.length ? list.map(p => personRow(p, false, true)).join("")
-    : `<div class="nofriends">${peopleTab === "following" ? "You don't follow anyone yet. Find friends by handle above, or open their link." : "Nobody follows you yet. Send friends your link."}</div>`;
+    : `<div class="nofriends">${peopleTab === "following" ? "You don't follow anyone yet. Find friends by username above, or send them your link." : "Nobody follows you yet. Send friends your link."}</div>`;
+  const sug = toFollow();
+  $("sugPanel").hidden = !sug.length;
+  $("sugList").innerHTML = sug.map(p => personRow(p, false, false, true)).join("");
   // Search results and an invite reflect the latest follow state.
   const fresh = p => ({ ...p, ...(S.people.find(x => x.user_id === p.user_id) || { i_follow: false, follows_me: p.follows_me }) });
   const rows = (invited ? [invited] : []).concat(found.filter(p => p.user_id !== invited?.user_id));
   $("findList").innerHTML = rows.map(p => personRow(fresh(p), p === invited)).join("")
-    || ($("findInput").value.trim().length >= 2 ? `<div class="nofriends" style="margin-top:8px">Nobody with a handle starting "${esc(cleanHandle($("findInput").value))}".</div>` : "");
+    || ($("findInput").value.trim().length >= 2 ? `<div class="nofriends" style="margin-top:8px">Nobody with a username starting "${esc(cleanHandle($("findInput").value))}".</div>` : "");
 }
 let findT = null, findSeq = 0;
 $("findInput").addEventListener("input", () => {
@@ -741,7 +763,7 @@ function renderInvite(){
     bar.innerHTML = `${avatar(p.user_id, p.display_name)}<div class="itext">You follow <b>${name}</b>. Play today's ${esc(g.name)}, then log it to see who won.</div>
       <div class="iacts"><a class="btn dark" href="${g.url}" target="_blank" rel="noopener" data-play="${g.id}">Play ${esc(g.name)}</a><button class="linkbtn" data-act="dropinvite">Close</button></div>`;
   } else {
-    bar.innerHTML = `${avatar(p.user_id, p.display_name)}<div class="itext">You follow <b>${name}</b>. ${g ? `Your ${esc(g.name)} is on the card below.` : "Their results show on your Today page."}</div>
+    bar.innerHTML = `${avatar(p.user_id, p.display_name)}<div class="itext">You follow <b>${name}</b>. ${g ? `Your ${esc(g.name)} is on the card below.` : "Their results show under Games."}</div>
       <div class="iacts"><button class="linkbtn" data-act="dropinvite">Close</button></div>`;
   }
 }
@@ -840,10 +862,10 @@ async function shareResult(gameId){
     catch(e){ if(e.name === "AbortError") return; }
   }
   try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Copied. Paste it to a friend or your group chat."); }
-  catch(e){ toast("Couldn't copy. Your link is on the People page."); }
+  catch(e){ toast("Couldn't copy. Your link is on your Profile."); }
 }
 function personById(uid){
-  return S.people.find(p => p.user_id === uid) || found.find(p => p.user_id === uid) || (invited?.user_id === uid ? invited : null)
+  return S.people.find(p => p.user_id === uid) || found.find(p => p.user_id === uid) || (invited?.user_id === uid ? invited : null) || suggested?.find(p => p.user_id === uid)
     || Object.values(lbData.global).flatMap(d => d.rows || []).find(p => p.user_id === uid);
 }
 async function follow(uid){
@@ -869,7 +891,7 @@ async function removeFollower(uid){
 }
 async function copyLink(){
   try { await navigator.clipboard.writeText(profileUrl()); toast("Your link is copied. Send it to friends."); }
-  catch(e) { toast("Couldn't copy. Select the link on the People page instead."); }
+  catch(e) { toast("Couldn't copy. Your link is on your Profile."); }
 }
 
 /* ================= games page ================= */
@@ -913,7 +935,7 @@ $("suggestForm").onsubmit = async e => {
   const name = $("sugName").value.trim(), url = $("sugUrl").value.trim();
   const have = GAMES.find(g => g.name.toLowerCase().replace(/^the /, "") === name.toLowerCase().replace(/^the /, ""));
   const err = msg => { $("sugErr").hidden = false; $("sugErr").textContent = msg; };
-  if(have) return err(`Mindclub already has ${have.name}. Tick it under Show on Today.`);
+  if(have) return err(`Mindclub already has ${have.name}. Tick it under Games you play.`);
   if(name.length < 2) return err("Enter the game's name.");
   $("sugErr").hidden = true;
   const btn = e.submitter || $("suggestForm").querySelector("button"); btn.disabled = true;
@@ -1311,30 +1333,14 @@ $("typedN").addEventListener("keydown", e => { if(e.key === "Enter" && !e.ctrlKe
 $("save").onclick = saveDetected;
 $("modalBg").onclick = e => { if(e.target.id === "modalBg") closeModal(); };
 
-/* ================= small prompt ================= */
-let askResolve = null;
-function ask({ title, desc, placeholder = "", value = "", button, value2 = null }){
-  $("askTitle").textContent = title; $("askDesc").textContent = desc; $("askBtn").textContent = button;
-  $("askInput").placeholder = placeholder; $("askInput").value = value;
-  const two = value2 != null;
-  $("askInput2").hidden = $("askLabel2").hidden = !two; $("askInput2").required = two;
-  if(two) $("askInput2").value = value2;
-  $("askErr").hidden = true; $("askBtn").disabled = false;
-  $("askBg").classList.add("open"); setTimeout(() => $("askInput").focus(), 30);
-  return new Promise(res => askResolve = res);
-}
-const closeAsk = () => { $("askBg").classList.remove("open"); askResolve = null; };
-const askError = msg => { $("askErr").hidden = false; $("askErr").textContent = msg; $("askBtn").disabled = false; };
-$("askForm").onsubmit = e => { e.preventDefault(); $("askBtn").disabled = true; askResolve?.($("askInput").value.trim()); };
-$("askBg").onclick = e => { if(e.target.id === "askBg") closeAsk(); };
-
-const handleError = m => /taken/.test(m) ? "That handle is taken. Try another."
-  : /handle must/.test(m) ? "Handles are 3 to 20 letters, numbers or _." : m;
+/* ================= username and name ================= */
+const handleError = m => /taken/.test(m) ? "That username is taken. Try another."
+  : /handle must/.test(m) ? "Usernames are 3 to 20 letters, numbers or _." : m;
 // Saves name and handle. Returns an error message, or null when saved.
 async function saveProfile(name, handle){
   name = name.trim().slice(0,40); handle = cleanHandle(handle);
   if(!name) return "Enter your name.";
-  if(!/^[a-z0-9_]{3,20}$/.test(handle)) return "Handles are 3 to 20 letters, numbers or _.";
+  if(!/^[a-z0-9_]{3,20}$/.test(handle)) return "Usernames are 3 to 20 letters, numbers or _.";
   if(handle !== S.profile.handle){
     const { error } = await sb.rpc("set_handle", { p_handle: handle });
     if(error) return handleError(error.message);
@@ -1347,22 +1353,12 @@ async function saveProfile(name, handle){
   }
   return null;
 }
-async function rename(){
-  let name = await ask({ title:"Your profile", desc:"Your name is what people see. Your handle is how they find you.",
-                         value:S.profile.display_name, button:"Save", value2:S.profile.handle });
-  while(name != null){
-    const err = await saveProfile(name, $("askInput2").value);
-    if(!err){ closeAsk(); toast("Profile saved"); return render(); }
-    askError(err);
-    name = await new Promise(res => askResolve = res);
-  }
-}
 $("nameForm").onsubmit = async e => {
   e.preventDefault();
   const err = await saveProfile($("nameInput").value, $("handleInput").value);
   $("nameErr").hidden = !err; $("nameErr").textContent = err || "";
   if(err) return;
-  justNamed = true;
+  profDirty = false;
   document.activeElement.blur(); render(); toast("Saved");
 };
 
@@ -1370,11 +1366,14 @@ $("nameForm").onsubmit = async e => {
 function showView(v){
   closeModal();
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "view-" + v));
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); window.scrollTo(0,0);
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === (v === "games" ? "today" : v))); window.scrollTo(0,0);
+  const tab = document.querySelector("#nav .on");   // the menu scrolls sideways on phones
+  if(tab) $("nav").scrollLeft = tab.offsetLeft + tab.offsetWidth - $("nav").offsetLeft - $("nav").clientWidth + 50;
   if(v === "games") loadSuggestions();
   if(v === "people" || v === "challenges") { loadPeople(); loadSocial(); }
   if(v === "leaderboard") loadBoard();
-  if(v === "people" && !invited) setTimeout(() => $("findInput").focus(), 30);
+  if(v === "people") loadSuggested();
+  if(v === "people" && !invited && !TOUCH) setTimeout(() => $("findInput").focus(), 30);
 }
 document.addEventListener("click", async e => {
   const el = e.target.closest("[data-share],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-tmode],[data-act]"); if(!el) return;
@@ -1405,17 +1404,14 @@ document.addEventListener("click", async e => {
   switch(d.act){
     case "log": openModal("", TYPED_MODES[d.typed] ? d.typed : null, d.n || ""); break;
     case "closemodal": closeModal(); break;
-    case "closeask": closeAsk(); break;
     case "closech": closeCh(); break;
     case "challenge": openChallenge(""); break;
     case "pasteclip": { let t = ""; try { t = await navigator.clipboard.readText(); } catch(err) {} openModal(t); break; }
     case "backskip": local.set("mc-pending", null); render(); window.mcCount?.("back_skip"); break;
     case "backplayed": { const g = local.get("mc-pending")?.game; if(g && await saveResult({ game:g, label:"Played", score:null })) toast(`${G(g).name} saved`); break; }
-    case "rename": rename(); break;
     case "copylink": copyLink(); break;
     case "onglobal": setOnGlobal(el.checked); break;
     case "chemails": setChallengeEmails(el.checked); break;
-    case "wdone": local.set(WELCOME_KEY, 1); render(); break;
     case "autoon": enableAuto(); break;
     case "exton": connectExtension(); break;
     case "extoff": closeExt(); disconnectExtension(); break;
@@ -1427,7 +1423,7 @@ document.addEventListener("click", async e => {
     case "dropinvite": invited = null; inviteGame = null; render(); break;
     case "remind": openRemind(); break;
     case "nudgeremind": window.mcCount?.("nudge_remind"); openRemind(); break;
-    case "nudgekeep": window.mcCount?.("nudge_keep"); showKeep(); $("guestBar").scrollIntoView({ behavior: "smooth", block: "center" }); $("guestBar").classList.add("flash"); setTimeout(() => $("guestBar").classList.remove("flash"), 1600); break;
+    case "nudgekeep": window.mcCount?.("nudge_keep"); showView("history"); showKeep(); $("guestBar").scrollIntoView({ behavior: "smooth", block: "center" }); $("guestBar").classList.add("flash"); setTimeout(() => $("guestBar").classList.remove("flash"), 1600); break;
     case "nudgehome": nudgeHome(); break;
     case "nudgeclose": local.set("mc-nudge-day", dayKey()); render(); break;
     case "closerem": $("remBg").classList.remove("open"); break;
@@ -1447,7 +1443,7 @@ document.addEventListener("click", async e => {
       if(extState() === "connected") window.postMessage({ __mindclubSite: true, type: "disconnect" }, location.origin);
       await sb.auth.signOut();
       ["mc-pending","mc-clip-last","mc-follow"].forEach(k => local.set(k, null));
-      invited = null; found = []; S.people = []; S.board = []; S.challenges = []; S.badges = null; S.profile = null;
+      invited = null; found = []; S.people = []; S.board = []; S.challenges = []; S.badges = null; S.profile = null; suggested = null; profDirty = false; allGames = false;
       document.title = "Mindclub: compare Wordle, Connections & Queens scores with friends";
       showView("today");
       break;
@@ -1455,7 +1451,7 @@ document.addEventListener("click", async e => {
   }
 });
 
-const modalOpen = () => ["modalBg","askBg","chBg","remBg","tourBg","extBg"].some(id => $(id).classList.contains("open"));
+const modalOpen = () => ["modalBg","chBg","remBg","tourBg","extBg"].some(id => $(id).classList.contains("open"));
 document.addEventListener("paste", e => {
   if(!S.user || modalOpen() || ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) return;
   e.preventDefault(); openModal(e.clipboardData.getData("text"));
@@ -1465,7 +1461,7 @@ document.addEventListener("dragover", e => { if(!S.user) return; e.preventDefaul
 document.addEventListener("dragleave", e => { if(!e.relatedTarget) dz.classList.remove("hot"); });
 document.addEventListener("drop", e => { if(!S.user) return; e.preventDefault(); dz.classList.remove("hot"); openModal(e.dataTransfer.getData("text")); });
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape"){ closeModal(); closeAsk(); closeCh(); $("remBg").classList.remove("open"); closeTour(); closeExt(); }
+  if(e.key === "Escape"){ closeModal(); closeCh(); $("remBg").classList.remove("open"); closeTour(); closeExt(); }
   if(e.key === "/" && S.user && !modalOpen() && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){ e.preventDefault(); showView("today"); $("gameSearch").focus(); }
   if((e.key === "Enter" || e.key === " ") && document.activeElement?.dataset?.toggle){ e.preventDefault(); toggleRow(document.activeElement); }
   if(e.key === "Enter" && (e.metaKey || e.ctrlKey) && $("modalBg").classList.contains("open")) saveDetected();
