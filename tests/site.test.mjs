@@ -108,3 +108,40 @@ this.about = typedGameIn;`, ctx);
   assert.equal(ctx.about("https://www.chess.com/puzzles/rush/someone/7SPa7Q"), "puzzlerush");
   assert.equal(ctx.about("https://hollowchess.com/#daily"), null);
 });
+
+/* ---------- warm-up and the guest funnel ---------- */
+function warmCtx(){
+  const ctx = vm.createContext({ Math });
+  const line = re => app.match(re)[0];
+  vm.runInContext([line(/const hashText = .*\n/), line(/const WARMUP = .*\n/), line(/const WARM_N = .*\n/), fn("warmGrid"),
+    line(/const warmResult = .*\n/), "this.W = { WARMUP, warmGrid, warmResult };"].join("\n"), ctx);
+  return ctx.W;
+}
+const migration = readFileSync(new URL("../supabase/migrations/20261221123849_warmup_and_guest_first.sql", import.meta.url), "utf8");
+
+test("warm-up: the grid is 1 to 16 once each, the same all day and different the next", () => {
+  const { warmGrid } = warmCtx(), seen = new Set();
+  for (let i = 1; i <= 28; i++) {
+    const g = [...warmGrid(`2026-12-${String(i).padStart(2, "0")}`)];
+    assert.deepEqual([...g].sort((a, b) => a - b), Array.from({ length: 16 }, (_, k) => k + 1));
+    seen.add(g.join());
+  }
+  assert.equal(seen.size, 28);
+  assert.equal(warmGrid("2026-12-21").join(), warmGrid("2026-12-21").join());
+});
+
+test("warm-up: scores are tenths of a second, inside what the database accepts", () => {
+  const { WARMUP, warmResult } = warmCtx();
+  assert.deepEqual({ ...warmResult(14234) }, { game: "warmup", label: "14.2s", score: 142 });
+  const [, lo, hi] = migration.match(/\('warmup', (\d+), (\d+)\)/).map(Number);
+  for (const ms of [0, 5, 14234, 9e9]) { const { score } = warmResult(ms); assert.ok(score >= lo && score <= hi, `${ms} -> ${score}`); }
+  assert.match(WARMUP.id, /^[a-z]{2,20}$/);
+});
+
+test("every event the site counts is accepted by count_visit", () => {
+  const track = readFileSync(new URL("../track.js", import.meta.url), "utf8");
+  const sent = [...app.matchAll(/mcCount\?\.\("(\w+)"\)/g)].map(m => m[1]).concat(track.match(/"(try_guest|google|email|extension|cta)"/g).map(s => s.slice(1, -1)));
+  assert.ok(sent.includes("guest_first") && sent.includes("warm_done"));
+  const allowed = migration.match(/if ev not in \(([\s\S]*?)\)/)[1];
+  for (const ev of sent) assert.ok(allowed.includes(`'${ev}'`), `count_visit drops ${ev}`);
+});

@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=43">
+<link rel="stylesheet" href="styles.css?v=44">
 </head>
 <body>
 
@@ -154,8 +154,9 @@
       <div class="panel donecard" id="doneCard" hidden></div>
 
       <div class="panel startbar" id="startBar" hidden>
-        <div class="itext"><b>Pick a game and hit Play</b>
-          <div class="muted" id="startHint"></div></div>
+        <div class="itext"><b>Get your first score in 15 seconds</b>
+          <div class="muted">Tap 1 to 16 in order. Everyone gets the same grid today.</div></div>
+        <button class="btn primary" data-play="warmup">Play the warm-up</button>
         <button class="btn ghost" data-act="tour">See how it works</button>
       </div>
 
@@ -370,6 +371,29 @@
   </form>
 </div>
 
+<!-- warm-up: Mindclub's own 15-second game, a new guest's first score -->
+<div class="modal-bg" id="warmBg">
+  <div class="modal warm" role="dialog" aria-modal="true" aria-label="Today's warm-up">
+    <div id="warmPlay">
+      <h2>Tap 1 to 16, in order</h2>
+      <div class="muted">Everyone gets this grid today. The clock starts when you tap 1.</div>
+      <div class="warmbar"><span id="warmNext" aria-live="polite"></span><span class="mono" id="warmTime"></span></div>
+      <div class="warmgrid" id="warmGrid"></div>
+      <button class="linkbtn" data-act="warmclose">Skip</button>
+    </div>
+    <div id="warmDone" hidden>
+      <h2 id="warmTitle" aria-live="polite"></h2>
+      <div class="people" id="warmBoard"></div>
+      <div class="muted" id="warmNote"></div>
+      <div class="warmacts">
+        <button class="btn primary" id="warmRetry" data-act="warmsave">Try saving again</button>
+        <button class="btn primary" id="warmShare" data-act="warmshare">Challenge a friend to beat it</button>
+        <button class="btn ghost" data-act="warmclose">See today's games</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- how it works: the same short animation as the landing page -->
 <div class="modal-bg" id="tourBg">
   <div class="modal tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
@@ -393,9 +417,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=43"></script>
-<script src="parser.js?v=43"></script>
-<script src="app.js?v=43"></script>
+<script src="config.js?v=44"></script>
+<script src="parser.js?v=44"></script>
+<script src="app.js?v=44"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

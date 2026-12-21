@@ -641,3 +641,18 @@ select.field{appearance:auto}
 .democard .dnote.warn{margin-top:0;color:var(--pink)}
 .democard .dacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;font-size:13px}
 @media (prefers-reduced-motion: reduce){ .democard .drow.reveal{animation:none} }
+
+/* ---------- warm-up ---------- */
+.warm{max-width:400px}
+.warmbar{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 10px;font-size:16px}
+.warmbar .mono{font-weight:600}
+.warmgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.warmgrid button{aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:650 24px/1 Inter,sans-serif;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.warmgrid button.hit{background:var(--good-soft);border-color:transparent;color:var(--good);opacity:.55}
+.warmgrid button.miss{animation:warmmiss .3s}
+@keyframes warmmiss{0%,100%{transform:none;background:var(--pink-soft)}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+.warm .people{margin:16px 0 12px}
+.warm .people .btn{margin-left:auto}
+.warmacts{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.warmacts .btn{justify-content:center}
+@media (prefers-reduced-motion: reduce){ .warmgrid button.miss{animation:none;background:var(--pink-soft)} }

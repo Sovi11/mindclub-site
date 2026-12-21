@@ -19,9 +19,14 @@ function resultDay(p){
   return daysAgo(key) === -1 && !keepsOwnDay(p) ? dayKey() : key;   // a "tomorrow" number is a timezone edge: count it today
 }
 const MAX_BACKFILL = 7;
+// Mindclub's own game: tap 1 to 16 in order, the same grid for everyone each day. It needs no other site and no
+// pasting, so a new guest can have a first score in about 15 seconds. Kept out of parser.js: it has no share text.
+const WARMUP = { id:"warmup", name:"Warm-up", sym:"Wu", color:"#0e7490", by:"Mindclub", url:"#", own:true };
+GAMES.unshift(WARMUP);
 // One sample result per game, used for the demo friend.
 const DEMO = Object.fromEntries(Object.values(SAMPLES).map(parse).filter(Boolean).map(p => [p.game, p]));
 DEMO.wordle = { ...DEMO.wordle, label: "4/6", score: 4 };
+DEMO.warmup = { game: "warmup", label: "24.0s", score: 240 };   // tenths of a second
 // Phones and tablets: no keyboard shortcuts, and auto-log (clipboard on focus) doesn't work there.
 const TOUCH = matchMedia("(pointer: coarse)").matches;
 const KEYV = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘V" : "Ctrl+V";
@@ -78,12 +83,15 @@ const isGuest = () => !!S.user?.is_anonymous;
 const isUnnamed = () => S.profile.display_name === (S.user.email || "").split("@")[0] || S.profile.display_name === "Guest";
 
 // Guests are real (anonymous) accounts, so follows and challenges work the same.
+let justGuest = false;   // tapped "Try it now" on this page load: the warm-up opens as soon as they're in
 async function signInGuest(){
   const btn = $("guestBtn");
   btn.disabled = true; btn.textContent = "Starting...";
+  justGuest = true;
   const { error } = await sb.auth.signInAnonymously();
   btn.disabled = false; btn.textContent = "Try it now";
   if(error){
+    justGuest = false;
     $("guestNotice").hidden = false;
     $("guestNotice").textContent = /disabled/i.test(error.message) ? "Guest sign-in is turned off right now. Use your email instead."
       : /rate|many/i.test(error.message) ? "Too many guest sign-ins from this network. Try again later, or use your email."
@@ -195,6 +203,11 @@ function showAuth(){
 async function boot(){
   $("authScreen").hidden = true; $("appScreen").hidden = false;
   if(authMsg){ const m = authMsg; authMsg = null; setTimeout(() => toast(m, { label: "OK", run(){} }), 1200); }
+  // Straight into the warm-up, before their (empty) data has loaded. Not when they came for something else: a
+  // friend's link to another game, their own result from the demo, or connecting the extension.
+  const to = local.get("mc-follow-game");
+  if(justGuest && !local.get("mc-demo-paste") && !local.get("mc-connect-ext") && (!local.get("mc-follow") || to === "warmup")) openWarm();
+  justGuest = false;
   await loadAll();
   const h = local.get("mc-follow"), hg = local.get("mc-follow-game");
   if(h && S.profile){ local.set("mc-follow", null); local.set("mc-follow-game", null); if(h !== S.profile.handle) showInvited(h, hg); }
@@ -271,10 +284,12 @@ async function saveResult(r, day = dayKey()){
   r = forDay(r, day);
   const row = { user_id: S.user.id, game: r.game, day, label: r.label, score: r.score ?? null,
                 puzzle: r.puzzle || null, stars: r.stars || null, updated_at: new Date().toISOString() };
-  const isNew = !loggedOn(r.game, day);
+  const isNew = !loggedOn(r.game, day), first = !S.mine.length;
   const { error } = await sb.from("results").upsert(row, { onConflict: "user_id,game,day" });
   if(error){ toast("Couldn't save: " + error.message); return false; }
   if(isNew) window.mcCount?.("log");
+  // A guest's first ever score, once per guest: compare with try_guest to see how many get this far.
+  if(isNew && first && isGuest() && local.get("mc-first") !== S.user.id){ local.set("mc-first", S.user.id); window.mcCount?.("guest_first"); }
   S.mine = S.mine.filter(x => !(x.game === row.game && x.day === row.day)).concat({ ...row, created_at: new Date().toISOString() });
   if(local.get("mc-pending")?.game === r.game) local.set("mc-pending", null);
   await loadSocial();   // reveals friends' scores for this game
@@ -317,8 +332,6 @@ function render(){
   const p = pending && !todays(pending.game) && Date.now() - pending.at < 6*3600e3 && G(pending.game) ? pending : null;
   $("backBanner").classList.toggle("show", !!p);
   $("startBar").hidden = !fresh || !!p;
-  $("startHint").textContent = extState() === "connected" ? "When you finish, tap the game's Share button and it logs itself."
-    : "When you finish, tap the game's Share button and come back here.";
   $("dropzone").classList.toggle("quiet", fresh && !p);
   if(p) $("backTitle").textContent = `Back from ${G(p.game).name}?`;
   const typed = p && G(p.game).typed;
@@ -338,7 +351,7 @@ function render(){
   // Demo friend: shown to people who follow nobody yet, on one game, so they can see the spoiler rule work.
   // It only exists in this page. Nothing is saved and nobody else sees it.
   const demo = !fing.length && !local.get("mc-demo-off")
-    ? (onToday.find(g => g.id === "wordle" && DEMO[g.id]) || onToday.find(g => DEMO[g.id]))?.id : null;
+    ? (onToday.find(g => g.own && (fresh || todays(g.id))) || onToday.find(g => g.id === "wordle") || onToday.find(g => DEMO[g.id]))?.id : null;
   // Search looks through every game, not just the ones picked for Today.
   const q = ($("gameSearch").value || "").trim().toLowerCase();
   const pool = q ? GAMES.filter(g => (g.name + " " + g.by + " " + g.id).toLowerCase().includes(q)) : onToday;
@@ -387,13 +400,13 @@ function render(){
         <div class="people ${mine ? "" : "locked"}">
           ${list}
           ${!mine && rows.length ? `<div class="lock">${g.id === demo
-            ? "Log your " + esc(g.name) + " to see their score. Friends' scores stay hidden until you've played the same puzzle, so nobody spoils it for you."
+            ? (g.own ? "Play the " : "Log your ") + esc(g.name) + " to see their score. Friends' scores stay hidden until you've played the same puzzle, so nobody spoils it for you."
             : "Log yours to see their scores."}</div>` : ""}
           ${mine && g.id === demo ? `<div class="demonote">That's how it works with real friends: their score shows once you've played too.
             <span><button class="linkbtn" data-view="people">Find friends</button> · <button class="linkbtn" data-act="copylink">Copy your link</button> · <button class="linkbtn" data-act="hidedemo">Hide demo</button></span></div>` : ""}
         </div>
-        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button>${S.mine.filter(r => r.game === g.id && r.score != null).length > 1 ? `<button class="linkbtn" data-prog="${g.id}">Your progress</button>` : ""}<button class="linkbtn" data-act="log"${g.typed ? ` data-typed="${g.id}"` : ""}>Change</button><button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
-               : `<div class="cardfoot">${g.typed ? `<button class="btn ghost" data-act="log" data-typed="${g.id}">Type your score</button>` : `<button class="btn ghost" data-act="log">Paste result</button>`}<button class="btn ghost" data-played="${g.id}">I played, no score</button></div>`}
+        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button>${S.mine.filter(r => r.game === g.id && r.score != null).length > 1 ? `<button class="linkbtn" data-prog="${g.id}">Your progress</button>` : ""}${g.own ? "" : `<button class="linkbtn" data-act="log"${g.typed ? ` data-typed="${g.id}"` : ""}>Change</button>`}<button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
+               : g.own ? "" : `<div class="cardfoot">${g.typed ? `<button class="btn ghost" data-act="log" data-typed="${g.id}">Type your score</button>` : `<button class="btn ghost" data-act="log">Paste result</button>`}<button class="btn ghost" data-played="${g.id}">I played, no score</button></div>`}
       </div>
     </article>`;
   }).join("") : `<div class="nomatch">No game called "${esc(q)}" yet.<button class="linkbtn" data-view="games">Suggest it</button></div>`;
@@ -419,6 +432,7 @@ function render(){
 
 
   renderInvite();
+  renderWarm();
   renderStreak(s);
   renderNudge(s);
   renderChallenges();
@@ -603,9 +617,9 @@ function renderChallenges(){
     const g = G(top.game) || { name: top.game, url: "#", id: top.game };
     const when = top.day === dayKey() ? "today's" : "yesterday's";
     bar.innerHTML = `${avatar(top.other_id, top.other_name)}<div class="itext"><b>⚔️ ${esc(top.other_name)} challenged you to ${when} ${esc(g.name)}</b>
-        <div>${top.note ? `"${esc(top.note)}" · ` : ""}Play it, then paste your result to see who won.${waitingMe.length > 1 ? ` <button class="linkbtn" data-view="challenges">${waitingMe.length - 1} more</button>` : ""}</div></div>
+        <div>${top.note ? `"${esc(top.note)}" · ` : ""}${g.own ? "Play it to see who won." : "Play it, then paste your result to see who won."}${waitingMe.length > 1 ? ` <button class="linkbtn" data-view="challenges">${waitingMe.length - 1} more</button>` : ""}</div></div>
       <div class="iacts"><a class="btn dark" href="${g.url}" target="_blank" rel="noopener" data-play="${g.id}">Play ${esc(g.name)}</a>
-        <button class="btn ghost" data-act="log">Paste result</button><button class="linkbtn" data-chbarx="${top.id}">Later</button></div>`;
+        ${g.own ? "" : `<button class="btn ghost" data-act="log">Paste result</button>`}<button class="linkbtn" data-chbarx="${top.id}">Later</button></div>`;
   }
 }
 
@@ -760,7 +774,7 @@ function renderInvite(){
         <div>${g ? `wants you to beat their ${esc(g.name)} today.` : "sent you their link."} Follow them to compare scores. You'll see theirs once you've played.</div></div>
       <div class="iacts"><button class="btn primary" data-follow="${p.user_id}">Follow ${name}</button><button class="linkbtn" data-act="dropinvite">Not now</button></div>`;
   } else if(g && !mine){
-    bar.innerHTML = `${avatar(p.user_id, p.display_name)}<div class="itext">You follow <b>${name}</b>. Play today's ${esc(g.name)}, then log it to see who won.</div>
+    bar.innerHTML = `${avatar(p.user_id, p.display_name)}<div class="itext">You follow <b>${name}</b>. Play today's ${esc(g.name)}${g.own ? "" : ", then log it"} to see who won.</div>
       <div class="iacts"><a class="btn dark" href="${g.url}" target="_blank" rel="noopener" data-play="${g.id}">Play ${esc(g.name)}</a><button class="linkbtn" data-act="dropinvite">Close</button></div>`;
   } else {
     bar.innerHTML = `${avatar(p.user_id, p.display_name)}<div class="itext">You follow <b>${name}</b>. ${g ? `Your ${esc(g.name)} is on the card below.` : "Their results show under Games."}</div>
@@ -1001,7 +1015,7 @@ function renderHistory(){
 const HIGH_WINS = new Set(["krillion","waffle","puzzlerush","zetamac"]);   // stored negative
 const TIMED = new Set(["mini","queens","tango","zip","crossclimb","minisudoku","pips","hollowchess"]);
 const UNITS = { krillion:"pts", waffle:"stars", connections:"mistakes", strands:"hints", framed:"frames", puzzlerush:"", zetamac:"",
-  wordle:"guesses", worldle:"guesses", nerdle:"guesses", pinpoint:"guesses", globle:"guesses", quordle:"guesses", octordle:"guesses" };
+  warmup:"seconds", wordle:"guesses", worldle:"guesses", nerdle:"guesses", pinpoint:"guesses", globle:"guesses", quordle:"guesses", octordle:"guesses" };
 // What a failed puzzle counts as, so failing more never looks like improving. Quordle and Octordle have no fair number: left out.
 const FAIL_AS = { wordle:7, worldle:7, nerdle:7, framed:7, connections:4, waffle:0 };
 let progGame = null, progMode = null;
@@ -1018,7 +1032,7 @@ function playMode(r){
 function progressOf(rows, game){
   const plays = rows.filter(r => r.score != null).sort((a,b) => a.day.localeCompare(b.day)).map(r => {
     const failed = r.score >= FAIL;
-    return { day: r.day, label: r.label, failed, v: failed ? FAIL_AS[game] ?? null : HIGH_WINS.has(game) ? 0 - r.score
+    return { day: r.day, label: r.label, failed, v: failed ? FAIL_AS[game] ?? null : HIGH_WINS.has(game) ? 0 - r.score : game === "warmup" ? r.score / 10
       : game === "pips" || game === "hollowchess" ? r.score % 100000 : r.score };   // those two add 100000 per level or retry
   });
   const mean = a => a.reduce((s,p) => s + p.v, 0) / a.length;
@@ -1242,6 +1256,90 @@ async function saveDetected(){
   else $("save").disabled = false;
 }
 
+/* ================= warm-up =================
+   Tap 1 to 16 in order. The clock starts on 1, so there's nothing to read against the clock. The grid is shuffled
+   from the date, so everyone gets the same one, and your first finish of the day is the one that counts. */
+const WARM_N = 16;
+let warm = null;   // { day, grid, next, start, ms, state: "play" | "saving" | "failed" | "done", timer }
+function warmGrid(day){
+  let a = hashText("warmup " + day) >>> 0;
+  const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const g = [...Array(WARM_N)].map((_, i) => i + 1);
+  for(let i = g.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [g[i], g[j]] = [g[j], g[i]]; }
+  return g;
+}
+const warmResult = ms => { const t = Math.min(36000, Math.max(1, Math.round(ms / 100))); return { game: WARMUP.id, label: `${(t / 10).toFixed(1)}s`, score: t }; };
+function openWarm(){
+  const day = dayKey();
+  if(loggedOn(WARMUP.id, day)) return;
+  clearInterval(warm?.timer);
+  warm = { day, grid: warmGrid(day), next: 1, state: "play" };
+  $("warmPlay").hidden = false; $("warmDone").hidden = true;
+  $("warmGrid").innerHTML = warm.grid.map(n => `<button type="button" data-n="${n}">${n}</button>`).join("");
+  $("warmTime").textContent = "0.0s"; $("warmNext").textContent = "Tap 1 to start";
+  $("warmBg").classList.add("open");
+}
+function closeWarm(){
+  if(!$("warmBg").classList.contains("open")) return;
+  clearInterval(warm.timer);
+  if(warm.state === "play") window.mcCount?.("warm_skip");
+  if(warm.state !== "saving") warm = null;
+  $("warmBg").classList.remove("open");
+  window.scrollTo(0, 0);
+}
+function tapWarm(btn){
+  const w = warm;
+  if(w?.state !== "play" || btn.classList.contains("hit")) return;
+  if(+btn.dataset.n !== w.next){
+    btn.classList.remove("miss"); void btn.offsetWidth; btn.classList.add("miss");
+    return;
+  }
+  const now = performance.now();
+  if(w.next === 1){
+    w.start = now; window.mcCount?.("warm_start");
+    w.timer = setInterval(() => $("warmTime").textContent = `${((performance.now() - w.start) / 1000).toFixed(1)}s`, 100);
+  }
+  btn.classList.add("hit");
+  if(w.next++ < WARM_N){ $("warmNext").innerHTML = `Next: <b>${w.next}</b>`; return; }
+  clearInterval(w.timer);
+  w.ms = now - w.start;
+  window.mcCount?.("warm_done");
+  saveWarm();
+}
+async function saveWarm(){
+  const w = warm; if(!w || w.state === "saving") return;
+  w.state = "saving"; renderWarm();
+  for(let i = 0; i < 50 && !S.profile; i++) await new Promise(ok => setTimeout(ok, 100));   // a slow connection may still be signing in
+  const saved = S.profile ? await saveResult(warmResult(w.ms), w.day) : false;
+  w.state = saved ? "done" : "failed";
+  if(warm === w && !$("warmBg").classList.contains("open")) warm = null;   // closed while saving
+  renderWarm();
+}
+// The result: you against friends who've played, or one demo friend until you have some.
+function renderWarm(){
+  const w = warm; if(!w || w.state === "play") return;
+  const me = warmResult(w.ms);
+  $("warmPlay").hidden = true; $("warmDone").hidden = false;
+  const rows = S.board.filter(r => r.game === WARMUP.id && r.day === w.day && r.user_id !== S.user.id && r.revealed)
+    .map(r => ({ uid: r.user_id, name: nameOf(r.user_id), label: r.label, score: r.score }));
+  // Came from a friend's link: following them is what shows their time.
+  const ask = invited && !S.people.some(p => p.user_id === invited.user_id && p.i_follow) ? invited : null;
+  if(!rows.length && !ask) rows.push({ uid: "demo", name: "Demo friend", demo: true, label: DEMO.warmup.label, score: DEMO.warmup.score });
+  const people = rows.concat({ uid: S.user.id, name: "You", me: true, label: me.label, score: me.score }).sort((a,b) => a.score - b.score || (a.me ? -1 : 1));
+  const best = people[0].score;
+  $("warmTitle").textContent = w.state === "failed" ? "That didn't save" : w.state === "saving" ? `${me.label}. Saving…` : `You did it in ${me.label}`;
+  $("warmBoard").innerHTML = people.map(x => `<div class="p ${x.me ? "me" : ""} ${x.score === best ? "best" : ""}"><span class="rank">${rankOf(x, people)}</span>${avatar(x.uid, x.name)}${esc(x.name)}${x.demo ? `<span class="demotag">demo</span>` : ""}<span class="res">${esc(x.label)}</span></div>`).join("")
+    + (ask ? `<div class="p">${avatar(ask.user_id, ask.display_name)}${esc(ask.display_name)}<button class="btn primary" data-follow="${ask.user_id}">Follow to see their time</button></div>` : "");
+  $("warmNote").textContent = w.state === "failed" ? `You got ${me.label}. Check your connection and try again.`
+    : rows.some(x => x.demo) ? "With real friends, their score stays hidden until you've played too. Same for Wordle, Connections and the rest."
+    : "Same grid for everyone, with a new one tomorrow.";
+  $("warmRetry").hidden = w.state !== "failed"; $("warmShare").hidden = w.state === "failed";
+  $("warmShare").disabled = w.state === "saving";
+}
+// pointerdown, not click: quick taps that slide a little still count. Keyboards send a click with no pointer.
+$("warmGrid").addEventListener("pointerdown", e => { const b = e.target.closest("[data-n]"); if(b && e.button === 0) tapWarm(b); });
+$("warmGrid").addEventListener("click", e => { const b = e.target.closest("[data-n]"); if(b && e.detail === 0) tapWarm(b); });
+
 /* ================= landing demo =================
    Paste a real result (or pick a sample) and see it ranked against two demo friends, whose scores stay
    hidden until you've "played". Nothing is saved; "Save it" starts a guest account and opens the log box
@@ -1325,7 +1423,7 @@ if(TOUCH){
   document.querySelector("#dropzone b").textContent = "Copied a result? Tap Paste";
   $("paste").placeholder = "Tap here and paste the text the game's Share button copied";
 }
-$("dropGames").textContent = `Works with ${GAMES.slice(0,-1).map(g => g.name.replace(/^The /, "the ")).join(", ")} and ${GAMES.at(-1).name}.`;
+$("dropGames").textContent = `Works with ${GAMES.slice(0,-1).filter(g => !g.own).map(g => g.name.replace(/^The /, "the ")).join(", ")} and ${GAMES.at(-1).name}.`;
 $("samples").innerHTML = Object.keys(SAMPLES).map(k => `<button data-fill="${k}">${k}</button>`).join("");
 $("paste").addEventListener("input", onInput);
 $("typedN").addEventListener("input", onTyped);
@@ -1364,7 +1462,7 @@ $("nameForm").onsubmit = async e => {
 
 /* ================= events ================= */
 function showView(v){
-  closeModal();
+  closeModal(); if(warm?.state === "done") closeWarm();   // not mid-game: a friend's link calls this while you play
   document.querySelectorAll(".view").forEach(x => x.classList.toggle("on", x.id === "view-" + v));
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === (v === "games" ? "today" : v))); window.scrollTo(0,0);
   const tab = document.querySelector("#nav .on");   // the menu scrolls sideways on phones
@@ -1397,7 +1495,12 @@ document.addEventListener("click", async e => {
   if(d.pgmode != null){ progMode = d.pgmode; renderProgress(); }
   if(d.chbarx){ local.set("mc-chbar-hidden", [...(local.get("mc-chbar-hidden") || []), d.chbarx].slice(-50)); renderChallenges(); }
   if(d.played){ if(await saveResult({ game:d.played, label:"Played", score:null })) toast(`${G(d.played).name} saved`); }
-  if(d.play){ local.set("mc-pending", { game:d.play, at:Date.now() }); setTimeout(render, 300); if(d.nudgeplay) window.mcCount?.("nudge_play"); }
+  if(d.play && d.nudgeplay) window.mcCount?.("nudge_play");
+  if(d.play === WARMUP.id){ e.preventDefault(); openWarm(); }
+  else if(d.play){
+    if(isGuest() && !S.mine.length) window.mcCount?.("guest_play");   // left for a game before any score: compare with guest_first
+    local.set("mc-pending", { game:d.play, at:Date.now() }); setTimeout(render, 300);
+  }
   if(d.remove){ const [g, day] = d.remove.split("|"); removeResult(g, day); }
   if(d.star){ stars = stars === +d.star ? 0 : +d.star; drawStars(); }
   if(d.fill){ $("paste").value = SAMPLES[d.fill]; onInput(); }
@@ -1429,6 +1532,9 @@ document.addEventListener("click", async e => {
     case "closerem": $("remBg").classList.remove("open"); break;
     case "tour": openTour(); break;
     case "tourclose": closeTour(); break;
+    case "warmclose": closeWarm(); break;
+    case "warmsave": saveWarm(); break;
+    case "warmshare": window.mcCount?.("warm_share"); shareResult(WARMUP.id); break;
     case "allgames": allGames = true; render(); break;
     case "keepopen": showKeep(); $("keepEmail").focus(); break;
     case "ext": closeTour(); openExt(); break;
@@ -1451,7 +1557,7 @@ document.addEventListener("click", async e => {
   }
 });
 
-const modalOpen = () => ["modalBg","chBg","remBg","tourBg","extBg"].some(id => $(id).classList.contains("open"));
+const modalOpen = () => ["modalBg","chBg","remBg","tourBg","extBg","warmBg"].some(id => $(id).classList.contains("open"));
 document.addEventListener("paste", e => {
   if(!S.user || modalOpen() || ["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) return;
   e.preventDefault(); openModal(e.clipboardData.getData("text"));
@@ -1461,7 +1567,7 @@ document.addEventListener("dragover", e => { if(!S.user) return; e.preventDefaul
 document.addEventListener("dragleave", e => { if(!e.relatedTarget) dz.classList.remove("hot"); });
 document.addEventListener("drop", e => { if(!S.user) return; e.preventDefault(); dz.classList.remove("hot"); openModal(e.dataTransfer.getData("text")); });
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape"){ closeModal(); closeCh(); $("remBg").classList.remove("open"); closeTour(); closeExt(); }
+  if(e.key === "Escape"){ closeModal(); closeCh(); $("remBg").classList.remove("open"); closeTour(); closeExt(); closeWarm(); }
   if(e.key === "/" && S.user && !modalOpen() && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){ e.preventDefault(); showView("today"); $("gameSearch").focus(); }
   if((e.key === "Enter" || e.key === " ") && document.activeElement?.dataset?.toggle){ e.preventDefault(); toggleRow(document.activeElement); }
   if(e.key === "Enter" && (e.metaKey || e.ctrlKey) && $("modalBg").classList.contains("open")) saveDetected();
