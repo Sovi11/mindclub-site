@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=44">
+<link rel="stylesheet" href="styles.css?v=45">
 </head>
 <body>
 
@@ -138,7 +138,7 @@
       <div class="top">
         <div>
           <div class="eyebrow"><span id="todaySub"></span><span class="streakpill" id="streakPill" hidden></span></div>
-          <h1>Today's games</h1>
+          <h1>Your games</h1>
         </div>
         <button class="btn primary" data-act="log">+ Log a result</button>
       </div>
@@ -166,7 +166,7 @@
       </div>
 
       <div class="dropzone" id="dropzone">
-        <div><b>Paste or drop a game's share text</b><div class="muted" id="dropGames">Works with every game on the Games page.</div></div>
+        <div><b>Paste or drop a game's share text</b><div class="muted" id="dropGames">Works with every game that logs scores.</div></div>
         <button class="btn ghost" data-act="pasteclip">Paste</button>
       </div>
 
@@ -224,17 +224,15 @@
     </section>
 
     <section class="view" id="view-games">
-      <div class="top"><div><h1>Choose games</h1><div class="sub">Pick the games you play, and suggest ones Mindclub should add.</div></div>
-        <button class="btn ghost" data-view="today">Back to Games</button></div>
-      <div class="panel">
-        <h3>Games you play <small id="pickCount"></small></h3>
-        <label class="searchbar small" for="pickSearch">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="pickSearch" type="search" placeholder="Filter games" autocomplete="off" spellcheck="false" aria-label="Filter games">
-        </label>
-        <div class="picker" id="picker"></div>
-        <div class="muted" style="margin-top:12px">Hidden games still show in Games on days you log them, and friends still see your results.</div>
-      </div>
+      <div class="top"><div><h1>Explore more games</h1><div class="sub">Star the ones you play and they'll show in Your games. <span id="pickCount"></span></div></div>
+        <button class="btn ghost" data-view="today">Back to Your games</button></div>
+      <label class="searchbar" for="pickSearch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="pickSearch" type="search" placeholder="Search daily games" autocomplete="off" spellcheck="false" aria-label="Search daily games">
+      </label>
+      <div class="tabs xcats" id="xCats" role="group" aria-label="Category"></div>
+      <div id="picker"></div>
+      <p class="muted xnote">Games marked <span class="logs">Logs scores</span> can be logged here and compared with friends. The rest open on their maker's own site and don't count towards your streak. Mindclub isn't affiliated with their makers.</p>
       <div class="panel">
         <h3>Suggest a game</h3>
         <div class="muted">Is there a daily game you want to log here? Suggest it, or vote for someone else's idea. The most-wanted ones get added first.</div>
@@ -417,9 +415,10 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=44"></script>
-<script src="parser.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="config.js?v=45"></script>
+<script src="parser.js?v=45"></script>
+<script src="listed.js?v=45"></script>
+<script src="app.js?v=45"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

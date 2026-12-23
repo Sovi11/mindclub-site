@@ -4,39 +4,39 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import vm from "node:vm";
 
 const root = new URL("../", import.meta.url);
-const ctx = vm.createContext({});
-vm.runInContext(readFileSync(new URL("parser.js", root), "utf8") + "; this.P = { GAMES, SAMPLES };", ctx);
-const { GAMES, SAMPLES } = ctx.P;
+const ctx = vm.createContext({ URL });
+vm.runInContext(["parser.js", "listed.js"].map(f => readFileSync(new URL(f, root), "utf8")).join("\n") + "; this.P = { GAMES, SAMPLES, CATS, LOGGED_INFO, LISTED, gamesByCat };", ctx);
+const { GAMES, SAMPLES, CATS, LOGGED_INFO, LISTED, gamesByCat } = ctx.P;
 const SITE = "https://mindclub.in";
 const today = new Date().toISOString().slice(0, 10);
 
-// What each game is, and how Mindclub ranks it (kept in line with parser.js scoring).
+// How Mindclub ranks each game (kept in line with parser.js scoring) and its full name. What each game is: listed.js.
 const ABOUT = {
-  wordle:      ["Guess the hidden five-letter word in six tries.", "Fewer guesses rank higher. A miss (X/6) ranks below every solve.", "Wordle"],
-  connections: ["Sort sixteen words into four groups of four.", "Fewer mistakes rank higher, so a perfect solve beats everyone. Four mistakes counts as a miss.", "Connections"],
-  strands:     ["Find the theme words and the spangram hidden in a grid of letters.", "Fewer hints rank higher. A no-hint solve is the best result.", "Strands"],
-  mini:        ["Solve the New York Times' small daily crossword.", "The fastest time ranks first.", "Mini Crossword"],
-  queens:      ["Place one crown in every row, column and colour region, with no two crowns touching.", "The fastest time ranks first.", "Queens"],
-  tango:       ["Fill the grid with suns and moons so every row and column is balanced.", "The fastest time ranks first.", "Tango"],
-  zip:         ["Draw one path through every cell, passing the numbers in order.", "The fastest time ranks first.", "Zip"],
-  pips:        ["Place dominoes so every coloured region meets its rule, at easy, medium or hard.", "A harder level ranks first, then the faster time.", "Pips"],
-  pinpoint:    ["Guess the category that links five words, revealed one at a time.", "Fewer guesses rank higher.", "Pinpoint"],
-  crossclimb:  ["Solve trivia clues to build a word ladder, one letter change at a time.", "The fastest time ranks first.", "Crossclimb"],
-  minisudoku:  ["Fill a six-by-six sudoku grid.", "The fastest time ranks first.", "Mini Sudoku"],
-  krillion:    ["Score as many points as you can in Krillion's daily puzzle.", "More points rank higher.", "Krillion"],
-  quordle:     ["Solve four Wordles at once in nine guesses.", "A lower total number of guesses ranks higher. Missing a word counts as a miss.", "Quordle"],
-  octordle:    ["Solve eight Wordles at once.", "A lower score ranks higher. Missing a word counts as a miss.", "Octordle"],
-  waffle:      ["Swap letters to fix a waffle-shaped word grid in fifteen swaps or fewer.", "More stars (swaps to spare) rank higher.", "Waffle"],
-  worldle:     ["Guess the country from its outline in six tries.", "Fewer guesses rank higher. A miss ranks below every solve.", "Worldle"],
-  globle:      ["Find the mystery country, guided by how close each guess is.", "Fewer guesses rank higher.", "Globle"],
-  framed:      ["Name the movie from up to six frames.", "Fewer frames rank higher. A miss ranks below every solve.", "Framed"],
-  nerdle:      ["Guess the hidden maths equation in six tries.", "Fewer guesses rank higher. A miss ranks below every solve.", "Nerdle"],
-  hollowchess: ["Solve the daily puzzle from Hollow Chess, the chess variant where you can move the board's squares.", "A first-try solve ranks first, then the faster time.", "Hollow Chess"],
-  puzzlerush:  ["Solve as many chess puzzles as you can against the clock on Chess.com, in 3 minutes, 5 minutes or Survival.", "Your best run of the day counts, and more puzzles rank higher. You're only ranked against friends who played the same mode that day.", "Chess.com Puzzle Rush"],
-  zetamac:     ["Answer as many quick arithmetic problems as you can in two minutes, the mental maths drill traders use.", "Your best run of the day counts, and more correct answers rank higher. You're only ranked against friends who played the same length that day (120 seconds by default).", "Zetamac"],
+  wordle:      ["Fewer guesses rank higher. A miss (X/6) ranks below every solve.", "Wordle"],
+  connections: ["Fewer mistakes rank higher, so a perfect solve beats everyone. Four mistakes counts as a miss.", "Connections"],
+  strands:     ["Fewer hints rank higher. A no-hint solve is the best result.", "Strands"],
+  mini:        ["The fastest time ranks first.", "Mini Crossword"],
+  queens:      ["The fastest time ranks first.", "Queens"],
+  tango:       ["The fastest time ranks first.", "Tango"],
+  zip:         ["The fastest time ranks first.", "Zip"],
+  pips:        ["A harder level ranks first, then the faster time.", "Pips"],
+  pinpoint:    ["Fewer guesses rank higher.", "Pinpoint"],
+  crossclimb:  ["The fastest time ranks first.", "Crossclimb"],
+  minisudoku:  ["The fastest time ranks first.", "Mini Sudoku"],
+  krillion:    ["More points rank higher.", "Krillion"],
+  quordle:     ["A lower total number of guesses ranks higher. Missing a word counts as a miss.", "Quordle"],
+  octordle:    ["A lower score ranks higher. Missing a word counts as a miss.", "Octordle"],
+  waffle:      ["More stars (swaps to spare) rank higher.", "Waffle"],
+  worldle:     ["Fewer guesses rank higher. A miss ranks below every solve.", "Worldle"],
+  globle:      ["Fewer guesses rank higher.", "Globle"],
+  framed:      ["Fewer frames rank higher. A miss ranks below every solve.", "Framed"],
+  nerdle:      ["Fewer guesses rank higher. A miss ranks below every solve.", "Nerdle"],
+  hollowchess: ["A first-try solve ranks first, then the faster time.", "Hollow Chess"],
+  puzzlerush:  ["Your best run of the day counts, and more puzzles rank higher. You're only ranked against friends who played the same mode that day.", "Chess.com Puzzle Rush"],
+  zetamac:     ["Your best run of the day counts, and more correct answers rank higher. You're only ranked against friends who played the same length that day (120 seconds by default).", "Zetamac"],
 };
 const sampleFor = g => SAMPLES[g.name] ?? SAMPLES[g.name.replace(/^The /, "")] ?? null;
-for (const g of GAMES) if (!ABOUT[g.id]) throw new Error(`scripts/build-pages.mjs: add ABOUT.${g.id}`);
+for (const g of GAMES) if (!ABOUT[g.id] || !LOGGED_INFO[g.id]) throw new Error(`Add ABOUT.${g.id} in scripts/build-pages.mjs and LOGGED_INFO.${g.id} in listed.js`);
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const jsonld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
@@ -64,7 +64,7 @@ function head({ title, desc, path, extra = "" }){
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pages.css?v=1">
+<link rel="stylesheet" href="/pages.css?v=2">
 ${extra}
 </head>
 <body>
@@ -82,7 +82,7 @@ const foot = `</main>
 `;
 
 function gamePage(g){
-  const [what, rank, long] = ABOUT[g.id];
+  const [rank, long] = ABOUT[g.id], what = LOGGED_INFO[g.id][1];
   const sample = sampleFor(g);
   const others = GAMES.filter(o => o.id !== g.id);
   const title = `${long} with friends: compare scores, no spoilers | Mindclub`;
@@ -137,15 +137,55 @@ function gamePage(g){
 ` + foot;
 }
 
+// Every daily game people can find here: the ones Mindclub logs, then ones it only links to. LinkedIn's games
+// keep their own pages and are left off this list.
 function gamesHub(){
-  const title = "Daily puzzle games you can compare with friends | Mindclub";
-  const desc = `Mindclub supports ${GAMES.length} daily games, from Wordle and Connections to LinkedIn's Queens and Zip. Log results, follow friends and see who won, without spoilers.`;
-  return head({ title, desc, path: "/games/", extra: jsonld({ "@context": "https://schema.org", "@type": "ItemList",
-    itemListElement: GAMES.map((g, i) => ({ "@type": "ListItem", position: i + 1, name: g.name, url: `${SITE}/${g.id}/` })) }) }) + `
-<section class="hero"><h1>Daily games on Mindclub</h1>
-  <p class="lede">${GAMES.length} daily puzzles, one place to compare them with friends. Pick a game to see how Mindclub ranks it.</p>
-  <div class="cta"><a class="btn primary" href="/">Open Mindclub</a></div></section>
-<section><div class="games big">${GAMES.map(g => `<a href="/${g.id}/"><span class="gicon sm" style="background:${g.color}">${esc(g.sym)}</span><span><b>${esc(g.name)}</b><small>${esc(ABOUT[g.id][0])}</small></span></a>`).join("")}</div></section>
+  const logged = GAMES.filter(g => g.by !== "LinkedIn"), cats = gamesByCat(logged), total = logged.length + LISTED.length;
+  const title = "Daily games: find a new puzzle to play today | Mindclub";
+  const desc = `Browse ${total} daily games from many makers: words, maps, logic, chess, music and trivia. Play on each maker's site, and see which scores you can compare with friends.`;
+  const card = (g, first) => `<a class="xg${first ? " first" : ""}" ${g.listed ? `href="${esc(g.url)}" target="_blank" rel="noopener"` : `href="/${g.id}/" data-log`}><span class="gicon sm" style="background:${g.color}" aria-hidden="true">${esc(g.sym)}</span><span class="xt"><b>${esc(g.name)}</b><span class="xwhat">${esc(g.what)}</span><span class="xby">${g.listed ? `${esc(g.by)} ↗` : `<span class="logs">Logs scores</span>${esc(g.by)}`}</span></span></a>`;
+  return head({ title, desc, path: "/games/", extra: `<script>document.documentElement.className = "js"</script>\n` + jsonld({ "@context": "https://schema.org", "@type": "ItemList",
+    itemListElement: logged.map((g, i) => ({ "@type": "ListItem", position: i + 1, name: g.name, url: `${SITE}/${g.id}/` })) }) }) + `
+<section class="hero"><h1>Find a daily game</h1>
+  <p class="lede">Daily games from many makers. Play them on the maker's own site, and log the ones marked <span class="logs">Logs scores</span> to see which friend won.</p>
+  <div class="cta"><a class="btn primary" href="/">Open Mindclub</a><a class="btn ghost" href="#list-your-game">List your game</a></div></section>
+<section>
+  <div class="needsjs">
+    <input class="hubsearch" id="hubSearch" type="search" placeholder="Search daily games" aria-label="Search daily games" autocomplete="off" spellcheck="false">
+    <div class="chips" role="group" aria-label="Category">${[["all", "All"], ["logs", "Logs scores"], ...CATS].map(([id, name]) => `<button type="button" data-xcat="${id}" aria-pressed="${id === "all"}"${id === "all" ? ' class="on"' : ""}>${esc(name)}</button>`).join("")}</div>
+  </div>
+${cats.map(c => `  <div class="xsec brief" data-cat="${c.id}"><div class="xhd"><h2>${esc(c.name)}</h2>${c.games.length > c.first.size ? `<button type="button" class="more needsjs" data-xmore="${c.games.length}" aria-expanded="false">Show all ${c.games.length}</button>` : ""}</div>
+    <div class="xlist">
+${c.games.map(g => "      " + card(g, c.first.has(g.id))).join("\n")}
+    </div></div>`).join("\n")}
+  <p class="note" id="hubNone" hidden>No game matches that. If one is missing, tell us below.</p>
+  <p class="note">Puzzle Rush and Zetamac can be played any time and don't have a daily puzzle. Mindclub links to these games and isn't affiliated with their makers.</p>
+</section>
+<section>
+  <h2>Play, log, see who won</h2>
+  <ol class="steps">
+    <li><b>Play</b> a game marked Logs scores, on its own site.</li>
+    <li><b>Log it.</b> Tap Share in the game and paste the result into Mindclub.</li>
+    <li><b>See who won.</b> Your friends' scores stay hidden until you've played the same puzzle.</li>
+  </ol>
+  <div class="cta"><a class="btn primary" href="/">Compare scores with friends</a></div>
+</section>
+<section id="list-your-game">
+  <h2>List your game</h2>
+  <p>Do you make a daily game, or play one that's missing? Send it here. Every request is looked at by hand before anything is listed, and requests are never shown publicly.</p>
+  <form class="maker needsjs" id="makerForm" novalidate>
+    <label>Game name<input name="name" maxlength="60" required autocomplete="off"></label>
+    <label>Link<input name="link" type="url" inputmode="url" maxlength="300" required placeholder="https://" autocomplete="off"></label>
+    <label class="wide">What is it, in one line? (optional)<input name="line" maxlength="200" autocomplete="off"></label>
+    <label class="wide">Email, if you'd like a reply (optional)<input name="email" type="email" maxlength="200" autocomplete="email"></label>
+    <div class="who wide" role="radiogroup" aria-label="Your link to the game"><label><input type="radio" name="who" value="make" checked>I make it</label><label><input type="radio" name="who" value="play">I play it</label></div>
+    <button class="btn primary" type="submit">Send request</button>
+    <div class="note" id="makerNote" role="status"></div>
+  </form>
+  <noscript><p>The form needs JavaScript. You can also <a href="/about.html#contact">send a message</a>.</p></noscript>
+</section>
+<script src="/config.js?v=45" defer></script>
+<script src="/hub.js?v=1" defer></script>
 ` + foot;
 }
 
@@ -163,4 +203,4 @@ ${urls.map(([p, f, pr]) => `  <url><loc>${SITE}${p}</loc><lastmod>${today}</last
 </urlset>
 `);
 writeFileSync(new URL("robots.txt", root), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-console.log(`Built ${GAMES.length} game pages, /games/, sitemap.xml (${urls.length} URLs), robots.txt`);
+console.log(`Built ${GAMES.length} game pages, /games/ (${LISTED.length} more listed), sitemap.xml (${urls.length} URLs), robots.txt`);

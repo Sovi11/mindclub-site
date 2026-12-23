@@ -1,9 +1,9 @@
 /* Static pages: /games/ and one page per game. Same palette as the app. */
-:root{ --bg:#f5f8fb; --card:#ffffff; --ink:#0d1b2a; --muted:#64748b; --line:#e2e8f0; --accent:#0891b2; --accent-ink:#ffffff; --pink:#e8457f; }
+:root{ --bg:#f5f8fb; --card:#ffffff; --ink:#0d1b2a; --muted:#64748b; --line:#e2e8f0; --accent:#0891b2; --accent-ink:#ffffff; --pink:#e8457f; --good:#0b7a55; --good-soft:#dcf5ea; }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){ --bg:#071321; --card:#0c1c2f; --ink:#e6f0fa; --muted:#8197ad; --line:#17293e; --accent:#38d4f2; --accent-ink:#04121f; }
+  :root:not([data-theme="light"]){ --bg:#071321; --card:#0c1c2f; --ink:#e6f0fa; --muted:#8197ad; --line:#17293e; --accent:#38d4f2; --accent-ink:#04121f; --good:#4fd8a0; --good-soft:#0f3026; }
 }
-:root[data-theme="dark"]{ --bg:#071321; --card:#0c1c2f; --ink:#e6f0fa; --muted:#8197ad; --line:#17293e; --accent:#38d4f2; --accent-ink:#04121f; }
+:root[data-theme="dark"]{ --bg:#071321; --card:#0c1c2f; --ink:#e6f0fa; --muted:#8197ad; --line:#17293e; --accent:#38d4f2; --accent-ink:#04121f; --good:#4fd8a0; --good-soft:#0f3026; }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--accent)}
@@ -29,9 +29,38 @@ h3{font-size:16px;margin:20px 0 4px}
 .share{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-width:420px}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .games a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:500}
-.games.big{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-.games.big a{align-items:flex-start}
-.games small{display:block;color:var(--muted);font-weight:400;font-size:13px;line-height:1.4;margin-top:2px}
+/* /games/: categories, search and the form. Without JavaScript every game shows and the controls don't. */
+[hidden],html:not(.js) .needsjs{display:none !important}
+.hubsearch,.maker input:not([type=radio]){font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.chips button{font:500 14px Inter,sans-serif;color:var(--muted);background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.xhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 10px}
+.xhd h2{margin:0;font-size:19px}
+.more{font:500 14px Inter,sans-serif;color:var(--accent);background:none;border:0;padding:6px 0;cursor:pointer;white-space:nowrap}
+.xlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.xg{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
+.xg:hover{border-color:var(--accent)}
+.js .brief:not(.open) .xg:not(.first){display:none}
+.xt{min-width:0}
+.xt b{font-weight:600}
+.xwhat{display:block;font-size:14px;line-height:1.4;margin:1px 0 6px}
+.xby{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;color:var(--muted);font-size:13px}
+.logs{font-weight:600;font-size:.88em;color:var(--good);background:var(--good-soft);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.maker{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.maker>label{display:block;font-size:14px;font-weight:500}
+.maker>label input{margin-top:4px;font-weight:400}
+.maker .wide,.maker .note{grid-column:1/-1}
+.maker .note{margin:0}
+.maker .note.ok{color:var(--good)} .maker .note.err{color:#b91c1c}
+.maker .btn{font:600 16px Inter,sans-serif;cursor:pointer;justify-self:start}
+.maker .btn:disabled{opacity:.5}
+.who{display:flex;gap:20px;font-size:15px}
+.who label{display:flex;align-items:center;gap:7px}
+.who input{accent-color:var(--accent);width:17px;height:17px;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-color-scheme: dark){ .maker .note.err{color:#ff8a8a} }
+@media (max-width:560px){ .maker{grid-template-columns:1fr} }
 .final{text-align:center;padding:12px 0}
 .foot{max-width:860px;margin:0 auto;padding:24px 16px 48px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 .foot nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:12px}

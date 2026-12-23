@@ -69,8 +69,15 @@ const todays = id => S.mine.find(r => r.game === id && r.day === dayKey());
 const loggedOn = (id, day) => S.mine.find(r => r.game === id && r.day === day);
 const following = () => S.people.filter(p => p.i_follow);
 const followers = () => S.people.filter(p => p.follows_me);
-// The games you chose to show on Today (all of them until you pick).
-const shownGames = () => S.profile?.games ? GAMES.filter(g => S.profile.games.includes(g.id)) : GAMES;
+// Your starred games, kept in profiles.games: ids from GAMES (logged here) and LISTED (only linked to).
+// Until you star or unstar something, that's the games you've logged, topped up with popular ones.
+const FRESH_GAMES = 6, MAX_STARS = 50;   // the database takes up to 50
+function starIds(){
+  if(S.profile?.games) return S.profile.games;
+  const ids = GAMES.map(g => g.id), logged = ids.filter(id => S.mine.some(r => r.game === id));
+  return logged.concat(ids.filter(id => !logged.includes(id)).slice(0, Math.max(0, FRESH_GAMES - logged.length)));
+}
+const shownGames = () => { const ids = starIds(); return GAMES.filter(g => ids.includes(g.id)); };   // only ones Mindclub logs
 const iconHtml = (g, cls = "") => `<div class="gicon ${g.sym.length > 1 ? "two" : ""} ${cls}" style="background:${g.color}">${g.sym}</div>`;
 const nameOf = uid => uid === S.user?.id ? "You"
   : (S.people.find(m => m.user_id === uid)?.display_name || S.challenges.find(c => c.other_id === uid)?.other_name || "Someone");
@@ -313,23 +320,22 @@ function render(){
   if(!S.user || !S.profile) return;
   const now = new Date();
   const unnamed = isUnnamed();
-  const shown = shownGames();
+  const pending = local.get("mc-pending");
+  const p = pending && !todays(pending.game) && Date.now() - pending.at < 6*3600e3 && G(pending.game) ? pending : null;
   // A brand-new account sees a short list and one thing to do. The rest appears after the first result.
-  const fresh = isFresh(), pendingId = local.get("mc-pending")?.game;
-  const short = fresh && !S.profile.games && !allGames;
-  const onToday = GAMES.filter((g, i) => todays(g.id) || (shown.includes(g) && (!short || i < FRESH_GAMES || g.id === inviteGame || g.id === pendingId
-    || S.challenges.some(c => !c.outgoing && c.game === g.id && c.status === "open"))));
+  const fresh = isFresh(), starred = starIds();
+  // Your starred games, plus any you've logged today, just opened, or been invited or challenged to.
+  const onToday = GAMES.filter(g => starred.includes(g.id) || todays(g.id) || g.id === inviteGame || g.id === p?.game
+    || S.challenges.some(c => !c.outgoing && c.game === g.id && c.status === "open" && daysAgo(c.day) <= 1));
   const done = onToday.filter(g => todays(g.id)).length;
-  $("todaySub").textContent = `${now.toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"})}${fresh ? "" : ` · ${done} of ${onToday.length} played`}`;
-  $("gridFoot").innerHTML = short && onToday.length < GAMES.length ? `<button class="btn ghost" data-act="allgames">Show all ${GAMES.length} games</button>` : `${shown.length < GAMES.length ? `Showing ${shown.length} of ${GAMES.length} games. ` : ""}<button class="linkbtn" data-view="games">Choose games</button> or <button class="linkbtn" data-view="games">suggest one we're missing</button>`;
+  $("todaySub").textContent = `${now.toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"})}${fresh || !onToday.length ? "" : ` · ${done} of ${onToday.length} played`}`;
+  $("gridFoot").innerHTML = `<button class="btn ghost" data-view="games">Explore more games</button>`;
 
   const fing = following();
   $("streakPanel").hidden = $("lbPanel").hidden = fresh;
   renderProfile(unnamed, fresh);
   document.querySelectorAll(".profileLink").forEach(el => el.textContent = profileUrl());
 
-  const pending = local.get("mc-pending");
-  const p = pending && !todays(pending.game) && Date.now() - pending.at < 6*3600e3 && G(pending.game) ? pending : null;
   $("backBanner").classList.toggle("show", !!p);
   $("startBar").hidden = !fresh || !!p;
   $("dropzone").classList.toggle("quiet", fresh && !p);
@@ -352,12 +358,16 @@ function render(){
   // It only exists in this page. Nothing is saved and nobody else sees it.
   const demo = !fing.length && !local.get("mc-demo-off")
     ? (onToday.find(g => g.own && (fresh || todays(g.id))) || onToday.find(g => g.id === "wordle") || onToday.find(g => DEMO[g.id]))?.id : null;
-  // Search looks through every game, not just the ones picked for Today.
+  // Search looks through every game, not just the starred ones.
   const q = ($("gameSearch").value || "").trim().toLowerCase();
-  const pool = q ? GAMES.filter(g => (g.name + " " + g.by + " " + g.id).toLowerCase().includes(q)) : onToday;
-  const ordered = [...pool].sort((a,b) => !!todays(a.id) - !!todays(b.id));
+  const pool = q ? [...GAMES, ...LISTED].filter(g => gameMatches(g, q)) : [...onToday, ...LISTED.filter(g => starred.includes(g.id))];
+  const place = g => g.listed ? 1 : todays(g.id) ? 2 : 0;   // still to play, then only linked to, then done
+  const ordered = [...pool].sort((a,b) => place(a) - place(b));
   const chev = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   $("games").innerHTML = ordered.length ? ordered.map(g => {
+    if(g.listed) return `<article class="grow listed"><div class="ghd">${starBtn(g, starred)}${iconHtml(g)}
+        <div class="gtxt"><div class="gname">${esc(g.name)}</div><div class="gsub">Not logged here · ${esc(g.by)}</div></div>
+        <a class="btn play" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)}">Play</a></div></article>`;
     const mine = todays(g.id);
     const rows = S.board.filter(r => r.day === today && r.game === g.id && r.user_id !== S.user.id)
       .map(r => ({ uid: r.user_id, name: nameOf(r.user_id), score: r.score,
@@ -388,7 +398,7 @@ function render(){
     const open = openRows.has(g.id);
     return `<article class="grow ${mine ? "done" : ""} ${open ? "open" : ""}">
       <div class="ghd" data-toggle="${g.id}" role="button" tabindex="0" aria-expanded="${open}">
-        ${iconHtml(g)}
+        ${starBtn(g, starred)}${iconHtml(g)}
         <div class="gtxt"><div class="gname">${g.name}</div><div class="gsub">${esc(g.by)}${friendsLine ? " · " + friendsLine : ""}</div></div>
         <div class="gmeta">${meta}</div>
         ${mine ? `<span class="mine">${esc(mine.label)}</span>`
@@ -409,7 +419,7 @@ function render(){
                : g.own ? "" : `<div class="cardfoot">${g.typed ? `<button class="btn ghost" data-act="log" data-typed="${g.id}">Type your score</button>` : `<button class="btn ghost" data-act="log">Paste result</button>`}<button class="btn ghost" data-played="${g.id}">I played, no score</button></div>`}
       </div>
     </article>`;
-  }).join("") : `<div class="nomatch">No game called "${esc(q)}" yet.<button class="linkbtn" data-view="games">Suggest it</button></div>`;
+  }).join("") : !q ? `<div class="nomatch">No starred games yet. Star the ones you play and they'll show here.</div>` : `<div class="nomatch">No game called "${esc(q)}" yet.<button class="linkbtn" data-view="games">Suggest it</button></div>`;
   $("gridFoot").hidden = !!q;
 
   // streak + week
@@ -439,7 +449,7 @@ function render(){
   renderPeople();
   renderBoard();
   renderHistory();
-  renderPicker();
+  renderExplore();
 }
 
 /* ================= weekly leaderboard =================
@@ -474,8 +484,6 @@ function weekBoard(rows = S.board){
 /* ================= leaderboard page =================
    Friends: weekBoard() over this week or the last 30 days. Everyone: global_board(), which ranks every
    email account by points (10 x the share of players beaten on each puzzle) and never returns a score. */
-const FRESH_GAMES = 6;
-let allGames = false;
 const isFresh = () => !S.mine.length && !following().length;
 function showKeep(){ $("keepOpen").hidden = true; $("keepForm").hidden = false; }
 let lbTab = "friends", lbPer = "week", lbSeq = 0;
@@ -631,7 +639,7 @@ function openChallenge(gameId, who = null){
     toast("Nobody follows you yet. Send them your link first.", { label: "Copy link", run: copyLink });
     return;
   }
-  const games = GAMES.filter(g => shownGames().includes(g) || g.id === gameId);
+  const games = S.profile.games ? GAMES.filter(g => shownGames().includes(g) || g.id === gameId) : GAMES;
   $("chGame").innerHTML = games.map(g => `<option value="${g.id}" ${g.id === gameId ? "selected" : ""}>${esc(g.name)}${todays(g.id) ? ` (you: ${esc(todays(g.id).label)})` : ""}</option>`).join("");
   if(!gameId){ const played = games.find(g => todays(g.id)); if(played) $("chGame").value = played.id; }
   $("chWho").innerHTML = "";
@@ -908,26 +916,51 @@ async function copyLink(){
   catch(e) { toast("Couldn't copy. Your link is on your Profile."); }
 }
 
-/* ================= games page ================= */
-function renderPicker(){
-  const shown = shownGames();
-  $("pickCount").textContent = `${shown.length} of ${GAMES.length}`;
-  const pq = ($("pickSearch").value || "").trim().toLowerCase();
-  $("picker").innerHTML = GAMES.filter(g => !pq || (g.name + " " + g.by).toLowerCase().includes(pq)).map(g => `<label class="pick ${shown.includes(g) ? "" : "off"}">
-    <input type="checkbox" data-pick="${g.id}" ${shown.includes(g) ? "checked" : ""}>${iconHtml(g)}
-    <div><div class="gname">${g.name}</div><div class="gsub">${esc(g.by)}</div></div></label>`).join("");
+/* ================= stars + Explore more games ================= */
+const starBtn = (g, ids) => { const on = ids.includes(g.id);
+  return `<button class="fav ${on ? "on" : ""}" type="button" data-fav="${g.id}" aria-pressed="${on}" aria-label="Star ${esc(g.name)}" title="${on ? "Remove from Your games" : "Add to Your games"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button>`; };
+let favSaves = Promise.resolve();   // one save at a time, so quick taps land in order
+function setStars(ids){
+  const before = S.profile.games, uid = S.user.id;
+  S.profile.games = ids; render();
+  favSaves = favSaves.then(async () => {
+    if(S.user?.id !== uid) return;
+    const { error } = await sb.from("profiles").update({ games: ids }).eq("id", uid);
+    if(!error || S.user?.id !== uid) return;
+    if(S.profile.games === ids){ S.profile.games = before; render(); }
+    toast("Couldn't save: " + error.message);
+  });
 }
-$("picker").addEventListener("change", async e => {
-  const id = e.target.dataset.pick; if(!id) return;
-  const before = S.profile.games;
-  let ids = shownGames().map(g => g.id).filter(x => x !== id);
-  if(e.target.checked) ids.push(id);
-  ids = GAMES.map(g => g.id).filter(x => ids.includes(x));   // keep the usual order
-  const games = ids.length === GAMES.length ? null : ids;   // everything ticked: also shows games added later
-  S.profile.games = games; render();
-  const { error } = await sb.from("profiles").update({ games }).eq("id", S.user.id);
-  if(error){ S.profile.games = before; render(); toast("Couldn't save: " + error.message); }
-});
+function toggleStar(id){
+  const g = G(id) || LISTED.find(x => x.id === id), ids = starIds(), on = !ids.includes(id); if(!g) return;
+  if(on && ids.length >= MAX_STARS) return toast(`You can star up to ${MAX_STARS} games. Unstar one first.`);
+  setStars(on ? [...ids, id] : ids.filter(x => x !== id));
+  document.querySelector(`.view.on [data-fav="${id}"]`)?.focus({ preventScroll: true });   // the redraw replaced the button
+  toast(on ? `${g.name} is in Your games` : `${g.name} removed from Your games`,
+    on ? undefined : { label: "Undo", run: () => { if(!starIds().includes(id)) setStars([...starIds(), id]); } });
+}
+// Every game by category. Each opens with a few; "Show all", a category or a search shows the rest.
+let xCat = "all";
+const xOpen = new Set();
+function renderExplore(){
+  const ids = starIds(), q = ($("pickSearch").value || "").trim(), cats = gamesByCat(GAMES);
+  $("pickCount").textContent = `${ids.length} starred`;
+  $("xCats").innerHTML = [["all", "All"], ["logs", "Logs scores"], ...CATS].map(([id, name]) =>
+    `<button class="tab ${id === xCat ? "on" : ""}" type="button" data-xcat="${id}" aria-pressed="${id === xCat}">${esc(name)}</button>`).join("");
+  const card = g => `<div class="xg">${iconHtml(g)}
+      <div class="xt"><a class="gname" href="${esc(g.url)}" target="_blank" rel="noopener" ${g.listed ? "" : `data-play="${g.id}"`}>${esc(g.name)}</a>
+        <div class="xwhat">${esc(g.what)}</div>
+        <div class="xby">${g.listed ? "" : `<span class="logs">Logs scores</span>`}${esc(g.by)}${g.own ? "" : " ↗"}</div></div>
+      ${starBtn(g, ids)}</div>`;
+  $("picker").innerHTML = cats.map(c => {
+    const found = c.games.filter(g => (xCat === "all" || xCat === c.id || (xCat === "logs" && !g.listed)) && (!q || gameMatches(g, q)));
+    if(!found.length) return "";
+    const brief = xCat === "all" && !q, open = !brief || xOpen.has(c.id), shown = open ? found : found.filter(g => c.first.has(g.id));
+    return `<section class="xsec"><div class="xhd"><h3>${esc(c.name)}</h3>${brief && found.length > c.first.size
+      ? `<button class="linkbtn" type="button" data-xmore="${c.id}" aria-expanded="${open}">${open ? "Show fewer" : `Show all ${found.length}`}</button>` : ""}</div>
+      <div class="xlist">${shown.map(card).join("")}</div></section>`;
+  }).join("") || `<div class="nomatch">No game matches "${esc(q)}". You can suggest it below.</div>`;
+}
 
 let suggestions = null;
 async function loadSuggestions(){
@@ -949,7 +982,7 @@ $("suggestForm").onsubmit = async e => {
   const name = $("sugName").value.trim(), url = $("sugUrl").value.trim();
   const have = GAMES.find(g => g.name.toLowerCase().replace(/^the /, "") === name.toLowerCase().replace(/^the /, ""));
   const err = msg => { $("sugErr").hidden = false; $("sugErr").textContent = msg; };
-  if(have) return err(`Mindclub already has ${have.name}. Tick it under Games you play.`);
+  if(have) return err(`Mindclub already has ${have.name}. Star it above to keep it in Your games.`);
   if(name.length < 2) return err("Enter the game's name.");
   $("sugErr").hidden = true;
   const btn = e.submitter || $("suggestForm").querySelector("button"); btn.disabled = true;
@@ -1474,9 +1507,12 @@ function showView(v){
   if(v === "people" && !invited && !TOUCH) setTimeout(() => $("findInput").focus(), 30);
 }
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-share],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-tmode],[data-act]"); if(!el) return;
+  const el = e.target.closest("[data-share],[data-fav],[data-xcat],[data-xmore],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-tmode],[data-act]"); if(!el) return;
   const d = el.dataset;
   if(d.share) shareResult(d.share);
+  if(d.fav) toggleStar(d.fav);
+  if(d.xcat){ xCat = d.xcat; renderExplore(); document.querySelector(`[data-xcat="${xCat}"]`)?.focus({ preventScroll: true }); }
+  if(d.xmore){ xOpen.has(d.xmore) ? xOpen.delete(d.xmore) : xOpen.add(d.xmore); renderExplore(); document.querySelector(`[data-xmore="${d.xmore}"]`)?.focus({ preventScroll: true }); }
   if(d.view) showView(d.view);
   if(d.vote) vote(d.vote);
   if(d.follow) follow(d.follow);
@@ -1535,7 +1571,6 @@ document.addEventListener("click", async e => {
     case "warmclose": closeWarm(); break;
     case "warmsave": saveWarm(); break;
     case "warmshare": window.mcCount?.("warm_share"); shareResult(WARMUP.id); break;
-    case "allgames": allGames = true; render(); break;
     case "keepopen": showKeep(); $("keepEmail").focus(); break;
     case "ext": closeTour(); openExt(); break;
     case "extclose": closeExt(); break;
@@ -1549,7 +1584,7 @@ document.addEventListener("click", async e => {
       if(extState() === "connected") window.postMessage({ __mindclubSite: true, type: "disconnect" }, location.origin);
       await sb.auth.signOut();
       ["mc-pending","mc-clip-last","mc-follow"].forEach(k => local.set(k, null));
-      invited = null; found = []; S.people = []; S.board = []; S.challenges = []; S.badges = null; S.profile = null; suggested = null; profDirty = false; allGames = false;
+      invited = null; found = []; S.people = []; S.board = []; S.challenges = []; S.badges = null; S.profile = null; suggested = null; profDirty = false; xCat = "all"; xOpen.clear(); $("pickSearch").value = "";
       document.title = "Mindclub: compare Wordle, Connections & Queens scores with friends";
       showView("today");
       break;
@@ -1764,7 +1799,7 @@ function toggleRow(head){
 }
 $("gameSearch").addEventListener("input", render);
 $("gameSearch").addEventListener("keydown", e => { if(e.key === "Escape"){ e.target.value = ""; render(); e.target.blur(); } });
-$("pickSearch").addEventListener("input", renderPicker);
+$("pickSearch").addEventListener("input", renderExplore);
 
 /* ================= how it works =================
    A short looping animation in three steps (play, paste, compare), on the landing page and behind "How it works".
