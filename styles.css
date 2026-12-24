@@ -339,6 +339,11 @@ textarea:focus{border-color:var(--accent)}
   aside.rail{padding:0 16px 40px}
   .top{flex-direction:column;align-items:flex-start}
   .top h1{font-size:26px}
+  #view-today .top{flex-direction:row;align-items:flex-end;gap:12px}
+  #view-today .top .btn{flex:none}
+  #streakBar{flex-wrap:nowrap;padding:12px 14px}
+  #streakBar .itext{flex:1}
+  #streakBar .linkbtn{margin:0;padding:0;font-size:inherit;line-height:inherit}
   .stats{grid-template-columns:repeat(2,1fr)}
   .ghd{gap:10px;padding:10px}
   .gmeta{display:none}
@@ -481,6 +486,11 @@ input[type=time].field{max-width:180px}
 .fav.on svg{fill:var(--star);stroke:var(--star)}
 .grow.listed .ghd{cursor:default}
 .xcats{flex-wrap:wrap;margin:0 0 6px}
+.backlink{margin:0;font-size:13.5px}
+.suggest summary{font-weight:600;cursor:pointer}
+.suggest[open] summary{margin-bottom:8px}
+@media (max-width:760px){ .xcats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px} .xcats .tab{flex:none} }
+@media (min-width:1181px){ .streakpill{display:none} }
 .xhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:22px 0 10px}
 .xhd h3{margin:0;font-size:16px}
 .xhd .linkbtn{margin:0;font-size:13px}

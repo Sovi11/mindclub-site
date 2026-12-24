@@ -9,11 +9,10 @@
 const CATS = [
   ["words", "Words"],
   ["places", "Places"],
-  ["logic", "Logic & numbers"],
+  ["logic", "Logic & puzzles"],
   ["chess", "Chess & cards"],
   ["screen", "Film, music & games"],
   ["trivia", "Trivia & sport"],
-  ["colour", "Pictures & colour"],
 ];
 
 // Category and one line about each game Mindclub logs.
@@ -66,7 +65,6 @@ const LISTED = [
   ["maptap", "MapTap", "places", "https://maptap.gg/", "Turn the globe and tap as close as you can to each place."],
   ["flagle", "Flagle", "places", "https://www.flagle.io/", "Name the country as its flag is uncovered piece by piece."],
   ["geogrid", "GeoGrid", "places", "https://www.geogridgame.com/", "Fill a three-by-three grid with countries that fit both clues."],
-  ["timeguessr", "TimeGuessr", "places", "https://timeguessr.com/", "Look at a photo and guess where and when it was taken."],
   ["wheretaken", "WhereTaken", "places", "https://wheretaken.teuteuf.fr/", "Guess which country a photo was taken in."],
   ["foodguessr", "FoodGuessr", "places", "https://www.foodguessr.com/", "Guess where in the world a dish comes from."],
   // logic
@@ -84,7 +82,6 @@ const LISTED = [
   ["lichessdaily", "Lichess daily puzzle", "chess", "https://lichess.org/training/daily", "Find the best moves in a position from a real game."],
   ["chesscomdaily", "Chess.com daily puzzle", "chess", "https://www.chess.com/daily-chess-puzzle", "Solve the chess position Chess.com picks for the day."],
   ["echochess", "Echo Chess", "chess", "https://echochess.com/", "Clear the board: your piece becomes whatever it captures."],
-  ["pokle", "Pokle", "chess", "https://poklegame.com/", "Work out the five shared cards from how three poker hands ranked."],
   ["pileuppoker", "Pile-Up Poker", "chess", "https://www.puzzmo.com/play/pile-up-poker", "Place cards in a grid to make poker hands across and down."],
   // film, music and games
   ["bandle", "Bandle", "screen", "https://bandle.app/", "Name the song as its instruments join in one by one."],
@@ -92,7 +89,6 @@ const LISTED = [
   ["cinematrix", "Cinematrix", "screen", "https://www.vulture.com/article/daily-movie-grid-trivia-game-cinematrix.html", "Fill a three-by-three grid with movies that fit both clues."],
   ["actorle", "Actorle", "screen", "https://actorle.com/", "Name the actor from the movies they've been in."],
   ["gaps", "Gaps", "screen", "https://gaps.wtf/", "Name the movie from its missing letters and a few facts."],
-  ["spotle", "Spotle", "screen", "https://spotle.io/", "Guess the music artist in ten tries, with hints after each one."],
   ["crosstune", "Crosstune", "screen", "https://crosstune.io/", "Solve a small crossword where the clues are music."],
   ["harmonies", "Harmonies", "screen", "https://harmonies.io/", "Sort sixteen music squares into four groups."],
   ["guessthegame", "GuessThe.Game", "screen", "https://guessthe.game/", "Name the video game from up to six screenshots."],
@@ -108,11 +104,10 @@ const LISTED = [
   ["metazooa", "Metazooa", "trivia", "https://metazooa.com/", "Find the mystery animal by how closely related your guesses are."],
   ["hoopgrids", "HoopGrids", "trivia", "https://www.hoopgrids.com/", "Fill a three-by-three grid with NBA players who fit both clues."],
   ["missingeleven", "Missing 11", "trivia", "https://playfootball.games/missing-11/", "Name the starting eleven from a famous football match."],
-  // pictures and colour
-  ["hexcodle", "Hexcodle", "colour", "https://www.hexcodle.com/", "Guess the hex code of the colour on screen."],
-  ["huedle", "Huedle", "colour", "https://www.huedle.uk/", "Move tiles into a smooth colour gradient."],
-  ["colorfle", "Colorfle", "colour", "https://colorfle.com/", "Mix three colours to match the target in six tries."],
-  ["rotaboxes", "Rotaboxes", "colour", "https://rotaboxes.com/", "Turn the tiles of a scrambled photo the right way up."],
+  // pictures and colour (in Logic & puzzles)
+  ["hexcodle", "Hexcodle", "logic", "https://www.hexcodle.com/", "Guess the hex code of the colour on screen."],
+  ["huedle", "Huedle", "logic", "https://www.huedle.uk/", "Move tiles into a smooth colour gradient."],
+  ["rotaboxes", "Rotaboxes", "logic", "https://rotaboxes.com/", "Turn the tiles of a scrambled photo the right way up."],
 ].map(([id, name, cat, url, what]) => {
   const words = name.match(/[A-Za-z0-9]+/g), h = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   return { id, name, cat, url, what, listed: true, by: new URL(url).hostname.replace(/^www\./, ""),

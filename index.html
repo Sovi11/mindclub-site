@@ -142,7 +142,7 @@
         </div>
         <button class="btn primary" data-act="log">+ Log a result</button>
       </div>
-      <label class="searchbar" for="gameSearch">
+      <label class="searchbar" id="searchRow" for="gameSearch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="gameSearch" type="search" placeholder="Search all games" autocomplete="off" spellcheck="false" aria-label="Search games">
         <kbd>/</kbd>
@@ -224,8 +224,7 @@
     </section>
 
     <section class="view" id="view-games">
-      <div class="top"><div><h1>Explore more games</h1><div class="sub">Star the ones you play and they'll show in Your games. <span id="pickCount"></span></div></div>
-        <button class="btn ghost" data-view="today">Back to Your games</button></div>
+      <div class="top"><div><button class="linkbtn backlink" data-view="today">‹ Your games</button><h1>Explore more games</h1><div class="sub">Star the ones you play and they'll show in Your games. <span id="pickCount"></span></div></div></div>
       <label class="searchbar" for="pickSearch">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="pickSearch" type="search" placeholder="Search daily games" autocomplete="off" spellcheck="false" aria-label="Search daily games">
@@ -233,8 +232,8 @@
       <div class="tabs xcats" id="xCats" role="group" aria-label="Category"></div>
       <div id="picker"></div>
       <p class="muted xnote">Games marked <span class="logs">Logs scores</span> can be logged here and compared with friends. The rest open on their maker's own site and don't count towards your streak. Mindclub isn't affiliated with their makers.</p>
-      <div class="panel">
-        <h3>Suggest a game</h3>
+      <details class="panel suggest">
+        <summary>Suggest a game</summary>
         <div class="muted">Is there a daily game you want to log here? Suggest it, or vote for someone else's idea. The most-wanted ones get added first.</div>
         <form class="suggestform" id="suggestForm">
           <input class="field" id="sugName" maxlength="40" required placeholder="Game name, like Spelling Bee">
@@ -243,7 +242,7 @@
         </form>
         <div class="notice err" id="sugErr" hidden></div>
         <div class="suggestions" id="suggestions"></div>
-      </div>
+      </details>
     </section>
 
     <section class="view" id="view-history">

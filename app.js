@@ -328,17 +328,17 @@ function render(){
   const onToday = GAMES.filter(g => starred.includes(g.id) || todays(g.id) || g.id === inviteGame || g.id === p?.game
     || S.challenges.some(c => !c.outgoing && c.game === g.id && c.status === "open" && daysAgo(c.day) <= 1));
   const done = onToday.filter(g => todays(g.id)).length;
-  $("todaySub").textContent = `${now.toLocaleDateString(undefined,{weekday:"long", day:"numeric", month:"long"})}${fresh || !onToday.length ? "" : ` · ${done} of ${onToday.length} played`}`;
+  $("todaySub").textContent = `${now.toLocaleDateString(undefined,{weekday:"short", day:"numeric", month:"short"})}${fresh || !onToday.length ? "" : ` · ${done} of ${onToday.length} played`}`;
   $("gridFoot").innerHTML = `<button class="btn ghost" data-view="games">Explore more games</button>`;
 
   const fing = following();
-  $("streakPanel").hidden = $("lbPanel").hidden = fresh;
+  $("lbPanel").hidden = fresh;
   renderProfile(unnamed, fresh);
   document.querySelectorAll(".profileLink").forEach(el => el.textContent = profileUrl());
 
   $("backBanner").classList.toggle("show", !!p);
   $("startBar").hidden = !fresh || !!p;
-  $("dropzone").classList.toggle("quiet", fresh && !p);
+  $("dropzone").classList.toggle("quiet", !p);   // phones: "+ Log a result" does the same job the rest of the time
   if(p) $("backTitle").textContent = `Back from ${G(p.game).name}?`;
   const typed = p && G(p.game).typed;
   $("backType").hidden = !typed;
@@ -360,6 +360,7 @@ function render(){
     ? (onToday.find(g => g.own && (fresh || todays(g.id))) || onToday.find(g => g.id === "wordle") || onToday.find(g => DEMO[g.id]))?.id : null;
   // Search looks through every game, not just the starred ones.
   const q = ($("gameSearch").value || "").trim().toLowerCase();
+  $("searchRow").hidden = !q && onToday.length + LISTED.filter(g => starred.includes(g.id)).length <= 8;
   const pool = q ? [...GAMES, ...LISTED].filter(g => gameMatches(g, q)) : [...onToday, ...LISTED.filter(g => starred.includes(g.id))];
   const place = g => g.listed ? 1 : todays(g.id) ? 2 : 0;   // still to play, then only linked to, then done
   const ordered = [...pool].sort((a,b) => place(a) - place(b));
@@ -382,7 +383,8 @@ function render(){
     }
     const scores = people.map(x => x.score).filter(s => s != null && s < FAIL);
     const best = scores.length ? Math.min(...scores) : null;
-    const friendsLine = fing.length ? `${rows.filter(x => !x.demo).length} of ${fing.length} you follow played` : g.id === demo ? "Showing a demo friend" : "";
+    const played = rows.filter(x => !x.demo).length;
+    const friendsLine = fing.length ? (played ? `${played} of ${fing.length} you follow played` : "") : g.id === demo ? "Showing a demo friend" : "";
     const list = people.length
       ? people.map(x => `<div class="p ${x.me ? "me" : ""} ${mine && x.score === best && best != null ? "best" : ""}">
           ${mine ? `<span class="rank">${rankOf(x, people)}</span>` : ""}${avatar(x.uid, x.name)}${esc(x.name)}${x.demo ? `<span class="demotag">demo</span>` : ""}<span class="res">${esc(x.label)}</span></div>`).join("")
@@ -793,14 +795,16 @@ function renderInvite(){
 /* ================= streak + daily reminder ================= */
 function renderStreak(s){
   const playedToday = S.mine.some(r => r.day === dayKey());
-  $("streakPill").hidden = s < 2;
+  // One streak piece at a time: the bar until you've played today, then the week panel (the pill where there's no side column).
+  const due = s > 0 && !playedToday;
+  $("streakPanel").hidden = due || isFresh();
+  $("streakPill").hidden = s < 2 || due;
   $("streakPill").textContent = `${s}-day streak`;
   const bar = $("streakBar");
-  if(s > 0 && !playedToday){
+  if(due){
     bar.hidden = false;
     bar.innerHTML = `<div class="sn serif">${s}</div><div class="itext"><b>${s === 1 ? "You played yesterday. Log a game today to start a 2-day streak" : `Keep your ${s}-day streak going`}</b>
-      <div class="muted">Log any game today. ${new Date().getHours() >= 18 ? "It resets at midnight." : ""}</div></div>
-      <div class="iacts"><button class="linkbtn" data-act="remind">Remind me daily</button></div>`;
+      <div class="muted">Log any game today. ${new Date().getHours() >= 18 ? "It resets at midnight." : ""} <button class="linkbtn" data-act="remind">Remind me daily</button></div></div>`;
   } else bar.hidden = true;
 }
 function openRemind(){
@@ -942,6 +946,8 @@ function toggleStar(id){
 // Every game by category. Each opens with a few; "Show all", a category or a search shows the rest.
 let xCat = "all";
 const xOpen = new Set();
+const NARROW = matchMedia("(max-width:760px)");
+NARROW.addEventListener("change", () => S.profile && renderExplore());
 function renderExplore(){
   const ids = starIds(), q = ($("pickSearch").value || "").trim(), cats = gamesByCat(GAMES);
   $("pickCount").textContent = `${ids.length} starred`;
@@ -955,8 +961,11 @@ function renderExplore(){
   $("picker").innerHTML = cats.map(c => {
     const found = c.games.filter(g => (xCat === "all" || xCat === c.id || (xCat === "logs" && !g.listed)) && (!q || gameMatches(g, q)));
     if(!found.length) return "";
-    const brief = xCat === "all" && !q, open = !brief || xOpen.has(c.id), shown = open ? found : found.filter(g => c.first.has(g.id));
-    return `<section class="xsec"><div class="xhd"><h3>${esc(c.name)}</h3>${brief && found.length > c.first.size
+    const first = found.filter(g => c.first.has(g.id));
+    // Phones show two: one Mindclub logs and one it only links to, where there are both.
+    const few = NARROW.matches ? [...new Set([first.find(g => !g.listed), first.find(g => g.listed), ...first])].filter(Boolean).slice(0, 2) : first;
+    const brief = xCat === "all" && !q, open = !brief || xOpen.has(c.id), shown = open ? found : few;
+    return `<section class="xsec"><div class="xhd"><h3>${esc(c.name)}</h3>${brief && found.length > few.length
       ? `<button class="linkbtn" type="button" data-xmore="${c.id}" aria-expanded="${open}">${open ? "Show fewer" : `Show all ${found.length}`}</button>` : ""}</div>
       <div class="xlist">${shown.map(card).join("")}</div></section>`;
   }).join("") || `<div class="nomatch">No game matches "${esc(q)}". You can suggest it below.</div>`;
@@ -1603,7 +1612,7 @@ document.addEventListener("dragleave", e => { if(!e.relatedTarget) dz.classList.
 document.addEventListener("drop", e => { if(!S.user) return; e.preventDefault(); dz.classList.remove("hot"); openModal(e.dataTransfer.getData("text")); });
 document.addEventListener("keydown", e => {
   if(e.key === "Escape"){ closeModal(); closeCh(); $("remBg").classList.remove("open"); closeTour(); closeExt(); closeWarm(); }
-  if(e.key === "/" && S.user && !modalOpen() && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){ e.preventDefault(); showView("today"); $("gameSearch").focus(); }
+  if(e.key === "/" && S.user && !modalOpen() && !["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)){ e.preventDefault(); const own = !$("searchRow").hidden; showView(own ? "today" : "games"); $(own ? "gameSearch" : "pickSearch").focus(); }
   if((e.key === "Enter" || e.key === " ") && document.activeElement?.dataset?.toggle){ e.preventDefault(); toggleRow(document.activeElement); }
   if(e.key === "Enter" && (e.metaKey || e.ctrlKey) && $("modalBg").classList.contains("open")) saveDetected();
   if(S.user && !modalOpen() && e.key.toLowerCase() === "l" && !e.metaKey && !e.ctrlKey && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){ e.preventDefault(); openModal(); }
@@ -1751,7 +1760,7 @@ function renderAuto(){
       <li>${TOUCH ? "Tap" : "Click"} <b>Play</b> to open the game.</li>
       <li>Finish it and tap the game's <b>Share</b> button.</li>
       <li>Come back here and ${TOUCH ? "tap <b>Paste</b>" : `press <b>${KEYV}</b>`}.</li></ol>`;
-  if(TOUCH){ el.innerHTML = `<h3>How logging works</h3>${manual}`; return; }
+  if(TOUCH){ el.hidden = S.mine.length > 2; el.innerHTML = `<h3>How logging works</h3>${manual}`; return; }
   // Desktop Chrome/Brave/Edge without the extension: it's the easiest way, so offer it first.
   if(CAN_EXT && !extState()){
     el.innerHTML = `<h3>Log without pasting</h3>
