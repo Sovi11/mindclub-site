@@ -24,6 +24,7 @@ score only after the caller has logged the same game on the same day.
 
 - People: `set_handle`, `find_people`, `my_people`, `follow`, `unfollow`, `remove_follower`
 - Feed: `following_board(p_from, p_to)` (max 62-day range)
+- Best of: `best_of()` returns real scores, but only of people with `profiles.on_best` (off by default) and the caller
 - Challenges: `send_challenge` (followers only, today ±1, 100/day), `my_challenges`;
   `decline_challenge` and `cancel_challenge` exist but the UI does not call them yet
 - Games: `list_game_suggestions`, `suggest_game`, `vote_game_suggestion`

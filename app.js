@@ -230,7 +230,7 @@ let loadSeq = 0;
 async function loadAll(){
   const since = dayKey(addDays(new Date(), -140));
   const [p, r, pe] = await Promise.all([
-    sb.from("profiles").select("id, display_name, handle, games, on_global, email_challenges").eq("id", S.user.id).single(),
+    sb.from("profiles").select("id, display_name, handle, games, on_global, on_best, email_challenges").eq("id", S.user.id).single(),
     sb.from("results").select("game, day, label, score, puzzle, stars, created_at").eq("user_id", S.user.id).gte("day", since),
     sb.rpc("my_people"),
   ]);
@@ -489,20 +489,21 @@ function weekBoard(rows = S.board){
 const isFresh = () => !S.mine.length && !following().length;
 function showKeep(){ $("keepOpen").hidden = true; $("keepForm").hidden = false; }
 let lbTab = "friends", lbPer = "week", lbSeq = 0;
-const lbData = { friends: {}, global: {} };
+const lbData = { friends: {}, global: {}, best: {} };
+let bestGame = null;
 const lbFrom = per => dayKey(per === "today" ? new Date() : per === "week" ? mondayOf(new Date()) : addDays(new Date(), -29));
 
 async function loadBoard(){
-  const seq = ++lbSeq, tab = lbTab, per = lbPer;
+  const seq = ++lbSeq, tab = lbTab, per = tab === "best" ? "all" : lbPer;
   renderBoard();
   if(tab === "friends" && per === "week") return;   // that's S.board, already loaded
   const args = { p_from: lbFrom(per), p_to: dayKey() };
-  const { data, error } = await sb.rpc(tab === "global" ? "global_board" : "following_board", args);
+  const { data, error } = tab === "best" ? await sb.rpc("best_of") : await sb.rpc(tab === "global" ? "global_board" : "following_board", args);
   lbData[tab][per] = error ? { error: error.message } : { rows: data || [] };
   if(seq === lbSeq) renderBoard();
 }
 
-const boardHead = label => `<div class="brow bhead"><span class="rk">#</span><span></span><span class="who">Player</span><span></span><span class="sc">${label}</span><span class="pl">Played</span></div>`;
+const boardHead = (label, count = "Played") => `<div class="brow bhead"><span class="rk">#</span><span></span><span class="who">Player</span><span></span><span class="sc">${label}</span><span class="pl">${count}</span></div>`;
 function boardRow(rank, uid, name, handle, score, played, act = ""){
   const me = uid === S.user.id;
   return `<div class="brow ${me ? "me" : ""} ${rank === 1 ? "first" : ""}"><span class="rk">${rank}</span>${avatar(uid, name)}
@@ -514,6 +515,11 @@ function renderBoard(){
   if(!S.user || !S.profile) return;
   document.querySelectorAll("[data-lbtab]").forEach(b => b.classList.toggle("on", b.dataset.lbtab === lbTab));
   document.querySelectorAll("[data-lbper]").forEach(b => b.classList.toggle("on", b.dataset.lbper === lbPer));
+  const best = lbTab === "best";
+  $("lbPers").hidden = best;
+  $("bestGames").hidden = true;
+  $("board").classList.toggle("best", best);
+  if(best) return renderBest();
   const per = lbPer === "today" ? "today" : lbPer === "week" ? "this week" : "over the last 30 days";
   $("lbSub").textContent = lbTab === "friends" ? `You and the people you follow, ${per}.` : `Everyone on Mindclub, ${per}.`;
   $("lbHow").textContent = lbTab === "friends"
@@ -556,6 +562,38 @@ async function setOnGlobal(on){
   S.profile.on_global = on;
   lbData.global = {};
   toast(on ? "People can find you on the board again" : "You're hidden from the board and from People to follow");
+  loadBoard();
+}
+
+// Best of Krillion, Best of Wordle...: everyone's best result ever in one game. Opt-in, because it shows real scores.
+function bestList(rows){
+  const n = {};
+  rows.forEach(r => { if(G(r.game)) (n[r.game] ||= new Set()).add(r.user_id); });
+  return Object.keys(n).sort((a,b) => n[b].size - n[a].size || GAMES.indexOf(G(a)) - GAMES.indexOf(G(b)));
+}
+function renderBest(){
+  const box = $("board"), d = lbData.best.all, joined = S.profile.on_best;
+  $("lbSub").textContent = "The best score each person has logged, in one game.";
+  $("lbHow").textContent = "Only people who joined are listed. Times is how often they've hit that score. Today's scores are added once the day is over.";
+  if(!d || d.error){ box.innerHTML = d ? `<div class="notice err">Couldn't load this: ${esc(d.error)}</div>` : `<div class="nofriends">Loading…</div>`; return; }
+  const games = bestList(d.rows);
+  if(!games.includes(bestGame)) bestGame = games[0] || null;
+  $("bestGames").hidden = games.length < 2;
+  $("bestGames").innerHTML = games.map(id => `<button class="chip ${id === bestGame ? "on" : ""}" data-best="${id}" aria-pressed="${id === bestGame}">${iconHtml(G(id))}${esc(G(id).name)}</button>`).join("");
+  const rows = d.rows.filter(r => r.game === bestGame), modes = [...new Set(rows.map(r => r.mode))];
+  box.innerHTML = bestGame ? `<h3>Best of ${esc(G(bestGame).name)}</h3>` + modes.map(m =>
+      (m ? `<div class="bmode">${esc(MODE_NAMES[m] || m)}</div>` : "") + boardHead("Best", "Times")
+      + rows.filter(r => r.mode === m).map(r => boardRow(r.rank, r.user_id, r.display_name, r.handle, esc(m ? r.label.replace(` · ${MODE_NAMES[m]}`, "").replace(`${m} `, "") : r.label), r.times)).join("")).join("")
+    : `<div class="nofriends">Nobody has joined yet.</div>`;
+  box.innerHTML += isGuest() ? `<div class="nofriends bnote">Guests aren't listed here. Add your email or Google to join.</div>`
+    : joined ? `<label class="optout"><input type="checkbox" data-act="onbest" checked> Show my best scores to everyone</label>`
+    : `<div class="nofriends bnote">Only you can see your row. Join to show your best score in each game to everyone on Mindclub. <button class="btn primary" data-act="joinbest">Join Best of</button></div>`;
+}
+async function setOnBest(on){
+  const { error } = await sb.from("profiles").update({ on_best: on }).eq("id", S.user.id);
+  if(error){ toast("Couldn't save that: " + error.message); return renderBoard(); }
+  S.profile.on_best = on;
+  toast(on ? "You're in. Everyone can see your best scores" : "Your best scores are hidden again");
   loadBoard();
 }
 
@@ -1516,7 +1554,7 @@ function showView(v){
   if(v === "people" && !invited && !TOUCH) setTimeout(() => $("findInput").focus(), 30);
 }
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-share],[data-fav],[data-xcat],[data-xmore],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-tmode],[data-act]"); if(!el) return;
+  const el = e.target.closest("[data-share],[data-best],[data-fav],[data-xcat],[data-xmore],[data-view],[data-played],[data-play],[data-star],[data-fill],[data-remove],[data-vote],[data-follow],[data-unfollow],[data-rmfollower],[data-challenge],[data-chwith],[data-toggle],[data-decline],[data-cancel],[data-ptab],[data-lbtab],[data-lbper],[data-prog],[data-pgmode],[data-tmode],[data-act]"); if(!el) return;
   const d = el.dataset;
   if(d.share) shareResult(d.share);
   if(d.fav) toggleStar(d.fav);
@@ -1535,6 +1573,7 @@ document.addEventListener("click", async e => {
   if(d.ptab){ peopleTab = d.ptab; renderPeople(); }
   if(d.lbtab){ lbTab = d.lbtab; loadBoard(); }
   if(d.lbper){ lbPer = d.lbper; loadBoard(); }
+  if(d.best){ bestGame = d.best; renderBoard(); }
   if(d.prog){ progGame = d.prog; progMode = null; if(!$("view-history").classList.contains("on")) showView("history"); renderProgress(); }
   if(d.tmode){ typedMode = d.tmode; onTyped(); $("typedN").focus(); }
   if(d.pgmode != null){ progMode = d.pgmode; renderProgress(); }
@@ -1559,6 +1598,8 @@ document.addEventListener("click", async e => {
     case "backplayed": { const g = local.get("mc-pending")?.game; if(g && await saveResult({ game:g, label:"Played", score:null })) toast(`${G(g).name} saved`); break; }
     case "copylink": copyLink(); break;
     case "onglobal": setOnGlobal(el.checked); break;
+    case "onbest": setOnBest(el.checked); break;
+    case "joinbest": setOnBest(true); break;
     case "chemails": setChallengeEmails(el.checked); break;
     case "autoon": enableAuto(); break;
     case "exton": connectExtension(); break;
