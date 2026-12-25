@@ -184,7 +184,7 @@ ${c.games.map(g => "      " + card(g, c.first.has(g.id))).join("\n")}
   </form>
   <noscript><p>The form needs JavaScript. You can also <a href="/about.html#contact">send a message</a>.</p></noscript>
 </section>
-<script src="/config.js?v=46" defer></script>
+<script src="/config.js?v=47" defer></script>
 <script src="/hub.js?v=1" defer></script>
 ` + foot;
 }

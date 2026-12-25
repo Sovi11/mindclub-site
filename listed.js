@@ -7,6 +7,7 @@
 //    parser.js with the same id and people's stars carry over.
 //  - Check the links now and then: node scripts/check-listed.mjs
 const CATS = [
+  ["new", "New games"],      // recently launched, from small makers. After a month or two, move each to its own category.
   ["words", "Words"],
   ["places", "Places"],
   ["logic", "Logic & puzzles"],
@@ -43,6 +44,12 @@ const LOGGED_INFO = {
 };
 
 const LISTED = [
+  // new games
+  ["thread", "Thread", "new", "https://liminawordgame.com/thread/", "Find the hidden six-letter word. Each guess shows the order of your letters, not their places."],
+  ["alibi", "Alibi", "new", "https://alibidesk.com/?mode=daily", "Solve the day's case from witness statements on a floor plan."],
+  ["inotherwords", "In Other Words", "new", "https://inotherwords.fun/", "Work out five familiar phrases said another way, then name the theme."],
+  ["nodarkcorners", "No Dark Corners", "new", "https://nodarkcorners.app/", "Place lanterns so that every corner of the room is lit."],
+  ["thestarter", "The Starter", "new", "https://thestartergame.com/", "Swap one letter at a time to make a word that fits each clue."],
   // words
   ["spellingbee", "Spelling Bee", "words", "https://www.nytimes.com/puzzles/spelling-bee", "Make words from seven letters, always using the one in the middle."],
   ["squaredle", "Squaredle", "words", "https://squaredle.app/", "Swipe through a square of letters to find every hidden word."],
