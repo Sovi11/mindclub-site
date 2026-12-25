@@ -995,16 +995,18 @@ function renderExplore(){
       <div class="xt"><a class="gname" href="${esc(g.url)}" target="_blank" rel="noopener" ${g.listed ? "" : `data-play="${g.id}"`}>${esc(g.name)}</a>
         <div class="xwhat">${esc(g.what)}</div>
         <div class="xby">${g.listed ? "" : `<span class="logs">Logs scores</span>`}${esc(g.by)}${g.own ? "" : " ↗"}</div></div>
-      ${starBtn(g, ids)}</div>`;
+      <div class="xacts">${starBtn(g, ids)}
+        <a class="btn play" href="${esc(g.url)}" ${g.own ? "" : `target="_blank" rel="noopener"`} ${g.listed ? "" : `data-play="${g.id}"`} aria-label="Play ${esc(g.name)}">Play</a></div></div>`;
   $("picker").innerHTML = cats.map(c => {
     const found = c.games.filter(g => (xCat === "all" || xCat === c.id || (xCat === "logs" && !g.listed)) && (!q || gameMatches(g, q)));
     if(!found.length) return "";
     const first = found.filter(g => c.first.has(g.id));
-    // Phones show two: one Mindclub logs and one it only links to, where there are both.
-    const few = NARROW.matches ? [...new Set([first.find(g => !g.listed), first.find(g => g.listed), ...first])].filter(Boolean).slice(0, 2) : first;
+    // Phones show two: one Mindclub logs and one it only links to, where there are both. New games show four.
+    const few = NARROW.matches && c.id !== "new" ? [...new Set([first.find(g => !g.listed), first.find(g => g.listed), ...first])].filter(Boolean).slice(0, 2) : first;
     const brief = xCat === "all" && !q, open = !brief || xOpen.has(c.id), shown = open ? found : few;
     return `<section class="xsec"><div class="xhd"><h3>${esc(c.name)}</h3>${brief && found.length > few.length
       ? `<button class="linkbtn" type="button" data-xmore="${c.id}" aria-expanded="${open}">${open ? "Show fewer" : `Show all ${found.length}`}</button>` : ""}</div>
+      ${c.id === "new" && !q ? `<p class="xintro">Recent daily games from small makers. Made one? <a href="/games/#list-your-game">List your game</a>.</p>` : ""}
       <div class="xlist">${shown.map(card).join("")}</div></section>`;
   }).join("") || `<div class="nomatch">No game matches "${esc(q)}". You can suggest it below.</div>`;
 }

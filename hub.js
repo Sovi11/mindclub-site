@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const secs = [...document.querySelectorAll(".xsec")], chips = [...document.querySelectorAll("[data-xcat]")];
-  const text = new Map([...document.querySelectorAll(".xg")].map(g => [g, plain(g.textContent)]));
+  const text = new Map([...document.querySelectorAll(".xg")].map(g => [g, plain(g.querySelector(".xt").textContent)]));
   let cat = "all";
 
   function draw(){

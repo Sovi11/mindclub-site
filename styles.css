@@ -496,7 +496,9 @@ input[type=time].field{max-width:180px}
 .xhd .linkbtn{margin:0;font-size:13px}
 .xlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
 .xg{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.xg .fav{margin:-4px -6px 0 0}
+.xacts{flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:8px}
+.xacts .fav{margin:-4px -6px 0 0}
+.xintro{margin:-4px 0 10px;font-size:13px;color:var(--muted)}
 .xt{flex:1;min-width:0}
 .xt a{text-decoration:none}
 .xt a:hover{color:var(--accent)}

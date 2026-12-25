@@ -72,12 +72,20 @@ test("stars: a saved choice wins, an empty one stays empty, and games we can't l
 });
 
 test("/games/: every game is in the HTML, listed ones open the maker's site, LinkedIn's are left out", () => {
-  const cards = [...hub.matchAll(/<a class="xg[^>]*>/g)].map(m => m[0]);
+  const cards = hub.split('<div class="xg').slice(1).map(c => c.split("</div>")[0]);
   const logged = GAMES.filter(g => g.by !== "LinkedIn");
   assert.equal(cards.length, logged.length + LISTED.length, "run node scripts/build-pages.mjs");
   for (const g of LISTED) assert.ok(cards.some(c => c.includes(`href="${g.url}"`) && c.includes('target="_blank" rel="noopener"')), g.id);
-  for (const g of logged) assert.ok(cards.some(c => c.includes(`href="/${g.id}/" data-log`)), g.id);
+  for (const g of logged) assert.ok(cards.some(c => c.includes(" data-log") && c.includes(`href="/${g.id}/"`)), g.id);
+  for (const g of [...logged, ...LISTED]) assert.ok(cards.some(c => c.includes(`class="btn xplay" href="${g.url}" target="_blank" rel="noopener" aria-label="Play ${g.name}"`)), `${g.id}: no Play button`);
   assert.doesNotMatch(hub.split("<footer")[0], /linkedin/i);
+});
+
+test("Explore in the app: every card has a Play button, and logged games set up the paste step", () => {
+  const card = app.match(/const card = g => `<div class="xg">[\s\S]*?<\/div><\/div>`;/)[0];
+  assert.match(card, /class="btn play" href="\$\{esc\(g\.url\)\}"/);
+  assert.match(card, /aria-label="Play \$\{esc\(g\.name\)\}">Play<\/a>/);
+  assert.equal(card.match(/data-play=/g).length, 2);
 });
 
 test("/games/: title and description", () => {

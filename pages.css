@@ -39,11 +39,16 @@ h3{font-size:16px;margin:20px 0 4px}
 .xhd h2{margin:0;font-size:19px}
 .more{font:500 14px Inter,sans-serif;color:var(--accent);background:none;border:0;padding:6px 0;cursor:pointer;white-space:nowrap}
 .xlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
-.xg{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
+.xg{position:relative;display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
 .xg:hover{border-color:var(--accent)}
 .js .brief:not(.open) .xg:not(.first){display:none}
 .xt{min-width:0}
-.xt b{font-weight:600}
+.xname{font-weight:600;color:var(--ink);text-decoration:none}
+.xname::after{content:"";position:absolute;inset:0;border-radius:14px}
+.xt{flex:1}
+.xplay{position:relative;align-self:center;padding:7px 14px;border-radius:10px;font-size:14px;line-height:1.4;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.xplay:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.xintro{margin:-4px 0 12px}
 .xwhat{display:block;font-size:14px;line-height:1.4;margin:1px 0 6px}
 .xby{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;color:var(--muted);font-size:13px}
 .logs{font-weight:600;font-size:.88em;color:var(--good);background:var(--good-soft);border-radius:6px;padding:1px 7px;white-space:nowrap}

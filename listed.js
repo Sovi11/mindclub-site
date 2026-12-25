@@ -47,9 +47,18 @@ const LISTED = [
   // new games
   ["thread", "Thread", "new", "https://liminawordgame.com/thread/", "Find the hidden six-letter word. Each guess shows the order of your letters, not their places."],
   ["alibi", "Alibi", "new", "https://alibidesk.com/?mode=daily", "Solve the day's case from witness statements on a floor plan."],
+  ["tenpai", "Tenpai.gg", "new", "https://tenpai.gg/puzzles", "Pick the best tile to discard from a real riichi mahjong hand."],
+  ["lasso", "Lasso", "new", "https://lasso.earth/", "Throw a loop on the map to catch as much of the day's subject as you can."],
+  ["checkmatedetective", "Checkmate Detective", "new", "https://checkmatedetective.com/", "Investigate a murder on the chess board and find the checkmate in time."],
   ["inotherwords", "In Other Words", "new", "https://inotherwords.fun/", "Work out five familiar phrases said another way, then name the theme."],
   ["nodarkcorners", "No Dark Corners", "new", "https://nodarkcorners.app/", "Place lanterns so that every corner of the room is lit."],
   ["thestarter", "The Starter", "new", "https://thestartergame.com/", "Swap one letter at a time to make a word that fits each clue."],
+  ["lavapuzzle", "Lava Puzzle", "new", "https://lavapuzzle.com/", "Pour lava and water into a map until every area turns to obsidian."],
+  ["plazzle", "Plazzle", "new", "https://plazzle.netlify.app/", "Walk four friends across town so they all meet at the same spot."],
+  ["whereisthis", "Where is this?", "new", "https://leafers.in/where/", "Tap the globe where the day's photo was taken, in three guesses."],
+  ["orderofmagnitude", "Order of Magnitude", "new", "https://order.ofmagnitu.de/", "Estimate six numbers, tiny to enormous, with 30 seconds for each."],
+  ["familyviewed", "Family Viewed", "new", "https://familyviewed.wiki/", "Name the most viewed Wikipedia pages on the day's list before three strikes."],
+  ["chirle", "Chirle", "new", "https://chirle.signorovit.ch/", "Decide which turned shapes are the same, mirrored or unrelated."],
   // words
   ["spellingbee", "Spelling Bee", "words", "https://www.nytimes.com/puzzles/spelling-bee", "Make words from seven letters, always using the one in the middle."],
   ["squaredle", "Squaredle", "words", "https://squaredle.app/", "Swipe through a square of letters to find every hidden word."],
