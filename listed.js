@@ -7,13 +7,13 @@
 //    parser.js with the same id and people's stars carry over.
 //  - Check the links now and then: node scripts/check-listed.mjs
 const CATS = [
-  ["new", "New games"],      // recently launched, from small makers. After a month or two, move each to its own category.
   ["words", "Words"],
   ["places", "Places"],
   ["logic", "Logic & puzzles"],
   ["chess", "Chess & cards"],
   ["screen", "Film, music & games"],
   ["trivia", "Trivia & sport"],
+  ["new", "New games"],      // recently launched, from small makers. After a month or two, move each to its own category.
 ];
 
 // Category and one line about each game Mindclub logs.
@@ -75,6 +75,10 @@ const LISTED = [
   ["tiledwords", "Tiled Words", "words", "https://tiledwords.com/", "Fit tiles of letters together to rebuild the crossing words."],
   ["stepwords", "Stepwords", "words", "https://stepwords.xyz/", "Climb a ladder of anagrams, one longer word at a time."],
   ["stackdown", "Stackdown", "words", "https://puzzlist.com/stackdown/", "Clear a pile of letter tiles by spelling words from the top."],
+  ["absurdle", "Absurdle", "words", "https://qntm.org/files/absurdle/absurdle.html", "An evil Wordle: it keeps changing the hidden word to dodge your guesses."],
+  ["antiwordle", "Antiwordle", "words", "https://www.antiwordle.com/", "Wordle backwards: avoid the hidden word for as long as you can."],
+  ["dontwordle", "Don't Wordle", "words", "https://dontwordle.com/", "Use up all six guesses without ever finding the hidden word."],
+  ["fibble", "Fibble", "words", "https://fibble.xyz/", "An evil Wordle where one clue in every guess is a lie."],
   // places
   ["travle", "Travle", "places", "https://travle.earth/", "Get from one country to another by naming the countries in between."],
   ["tradle", "Tradle", "places", "https://games.oec.world/en/tradle/", "Guess the country from what it exports."],
@@ -94,6 +98,7 @@ const LISTED = [
   ["regexle", "Regexle", "logic", "https://regexle.com/", "Fill a hexagon crossword where every clue is a regular expression."],
   ["sumplete", "Sumplete", "logic", "https://sumplete.com/", "Cross out numbers until every row and column adds up."],
   ["summle", "Summle", "logic", "https://summle.net/", "Reach the target number using the tiles, in five sums or fewer."],
+  ["angle", "Angle", "logic", "https://angle.wtf/", "Guess the size of an angle in four tries."],
   // chess and cards
   ["lichessdaily", "Lichess daily puzzle", "chess", "https://lichess.org/training/daily", "Find the best moves in a position from a real game."],
   ["chesscomdaily", "Chess.com daily puzzle", "chess", "https://www.chess.com/daily-chess-puzzle", "Solve the chess position Chess.com picks for the day."],
@@ -109,6 +114,7 @@ const LISTED = [
   ["harmonies", "Harmonies", "screen", "https://harmonies.io/", "Sort sixteen music squares into four groups."],
   ["guessthegame", "GuessThe.Game", "screen", "https://guessthe.game/", "Name the video game from up to six screenshots."],
   ["pokedoku", "PokeDoku", "screen", "https://pokedoku.com/", "Fill a three-by-three grid with Pokémon that fit both clues."],
+  ["loldle", "LoLdle", "screen", "https://loldle.net/", "Name the League of Legends champion from clues, quotes and pictures."],
   // trivia and sport
   ["timdle", "Timdle", "trivia", "https://www.timdle.com/", "Put nine events from history in the right order."],
   ["catfishing", "Catfishing", "trivia", "https://catfishing.net/", "Name ten Wikipedia articles from their categories alone."],
@@ -120,6 +126,7 @@ const LISTED = [
   ["metazooa", "Metazooa", "trivia", "https://metazooa.com/", "Find the mystery animal by how closely related your guesses are."],
   ["hoopgrids", "HoopGrids", "trivia", "https://www.hoopgrids.com/", "Fill a three-by-three grid with NBA players who fit both clues."],
   ["missingeleven", "Missing 11", "trivia", "https://playfootball.games/missing-11/", "Name the starting eleven from a famous football match."],
+  ["costcodle", "Costcodle", "trivia", "https://costcodle.com/", "Guess the price of a product from Costco."],
   // pictures and colour (in Logic & puzzles)
   ["hexcodle", "Hexcodle", "logic", "https://www.hexcodle.com/", "Guess the hex code of the colour on screen."],
   ["huedle", "Huedle", "logic", "https://www.huedle.uk/", "Move tiles into a smooth colour gradient."],

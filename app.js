@@ -78,7 +78,7 @@ function starIds(){
   return logged.concat(ids.filter(id => !logged.includes(id)).slice(0, Math.max(0, FRESH_GAMES - logged.length)));
 }
 const shownGames = () => { const ids = starIds(); return GAMES.filter(g => ids.includes(g.id)); };   // only ones Mindclub logs
-const iconHtml = (g, cls = "") => `<div class="gicon ${g.sym.length > 1 ? "two" : ""} ${cls}" style="background:${g.color}">${g.sym}</div>`;
+const iconHtml = (g, cls = "") => `<div class="gicon ${cls}" style="background:${g.color}">${gameIcon(g)}</div>`;
 const nameOf = uid => uid === S.user?.id ? "You"
   : (S.people.find(m => m.user_id === uid)?.display_name || S.challenges.find(c => c.other_id === uid)?.other_name || "Someone");
 const cleanHandle = h => String(h || "").trim().toLowerCase().replace(/^@/, "");
@@ -168,6 +168,7 @@ $("authForm").onsubmit = async e => {
   }
   $("authNotice").hidden = true;
   $("sentTo").textContent = email;
+  $("openMail").hidden = !/@(gmail|googlemail)\.com$/i.test(email);
   $("authAsk").hidden = true; $("authSent").hidden = false;
 };
 
@@ -730,6 +731,7 @@ function renderProfile(unnamed, fresh){
   const p = S.profile, starter = autoHandle(p.handle);
   $("meName").textContent = $("pfName").textContent = p.display_name;
   $("meHandle").textContent = $("pfHandle").textContent = "@" + p.handle;
+  $("pfEmail").textContent = S.user.email || "";
   $("meAv").textContent = $("pfAv").textContent = p.display_name[0].toUpperCase();
   if(!profDirty){
     $("nameInput").value = unnamed ? "" : p.display_name;
@@ -1001,12 +1003,11 @@ function renderExplore(){
     const found = c.games.filter(g => (xCat === "all" || xCat === c.id || (xCat === "logs" && !g.listed)) && (!q || gameMatches(g, q)));
     if(!found.length) return "";
     const first = found.filter(g => c.first.has(g.id));
-    // Phones show two: one Mindclub logs and one it only links to, where there are both. New games show four.
-    const few = NARROW.matches && c.id !== "new" ? [...new Set([first.find(g => !g.listed), first.find(g => g.listed), ...first])].filter(Boolean).slice(0, 2) : first;
+    // Phones show two: one Mindclub logs and one it only links to, where there are both.
+    const few = NARROW.matches ? [...new Set([first.find(g => !g.listed), first.find(g => g.listed), ...first])].filter(Boolean).slice(0, 2) : first;
     const brief = xCat === "all" && !q, open = !brief || xOpen.has(c.id), shown = open ? found : few;
     return `<section class="xsec"><div class="xhd"><h3>${esc(c.name)}</h3>${brief && found.length > few.length
       ? `<button class="linkbtn" type="button" data-xmore="${c.id}" aria-expanded="${open}">${open ? "Show fewer" : `Show all ${found.length}`}</button>` : ""}</div>
-      ${c.id === "new" && !q ? `<p class="xintro">Recent daily games from small makers. Made one? <a href="/games/#list-your-game">List your game</a>.</p>` : ""}
       <div class="xlist">${shown.map(card).join("")}</div></section>`;
   }).join("") || `<div class="nomatch">No game matches "${esc(q)}". You can suggest it below.</div>`;
 }
@@ -1803,7 +1804,7 @@ function renderAuto(){
       <li>${TOUCH ? "Tap" : "Click"} <b>Play</b> to open the game.</li>
       <li>Finish it and tap the game's <b>Share</b> button.</li>
       <li>Come back here and ${TOUCH ? "tap <b>Paste</b>" : `press <b>${KEYV}</b>`}.</li></ol>`;
-  if(TOUCH){ el.hidden = S.mine.length > 2; el.innerHTML = `<h3>How logging works</h3>${manual}`; return; }
+  if(TOUCH){ el.hidden = S.mine.length > 2; el.innerHTML = `<h3>How logging works</h3>${manual}<p class="note">The extension is only for computers. On a phone, paste.</p>`; return; }
   // Desktop Chrome/Brave/Edge without the extension: it's the easiest way, so offer it first.
   if(CAN_EXT && !extState()){
     el.innerHTML = `<h3>Log without pasting</h3>

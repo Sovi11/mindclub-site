@@ -5,8 +5,8 @@ import vm from "node:vm";
 
 const root = new URL("../", import.meta.url);
 const ctx = vm.createContext({ URL });
-vm.runInContext(["parser.js", "listed.js"].map(f => readFileSync(new URL(f, root), "utf8")).join("\n") + "; this.P = { GAMES, SAMPLES, CATS, LOGGED_INFO, LISTED, gamesByCat };", ctx);
-const { GAMES, SAMPLES, CATS, LOGGED_INFO, LISTED, gamesByCat } = ctx.P;
+vm.runInContext(["parser.js", "listed.js", "icons.js"].map(f => readFileSync(new URL(f, root), "utf8")).join("\n") + "; this.P = { GAMES, SAMPLES, CATS, LOGGED_INFO, LISTED, gamesByCat, gameIcon };", ctx);
+const { GAMES, SAMPLES, CATS, LOGGED_INFO, LISTED, gamesByCat, gameIcon } = ctx.P;
 const SITE = "https://mindclub.in";
 const today = new Date().toISOString().slice(0, 10);
 
@@ -64,7 +64,7 @@ function head({ title, desc, path, extra = "" }){
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pages.css?v=3">
+<link rel="stylesheet" href="/pages.css?v=4">
 ${extra}
 </head>
 <body>
@@ -105,7 +105,7 @@ function gamePage(g){
       { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
     ] }) }) + `
 <section class="hero">
-  <div class="gicon" style="background:${g.color}">${esc(g.sym)}</div>
+  <div class="gicon" style="background:${g.color}">${gameIcon(g)}</div>
   <h1>${esc(long)} with friends</h1>
   <p class="lede">${esc(what)} Mindclub keeps your ${esc(long)} results next to your friends', shows who won today, and never spoils a puzzle you haven't played.</p>
   <div class="cta"><a class="btn primary" href="/">Compare ${esc(long)} scores</a><a class="btn ghost" href="${esc(g.url)}" rel="noopener" target="_blank">Play ${esc(g.name)}</a></div>
@@ -131,7 +131,7 @@ function gamePage(g){
 </section>
 <section>
   <h2>More daily games on Mindclub</h2>
-  <div class="games">${others.map(o => `<a href="/${o.id}/"><span class="gicon sm" style="background:${o.color}">${esc(o.sym)}</span>${esc(o.name)}</a>`).join("")}</div>
+  <div class="games">${others.map(o => `<a href="/${o.id}/"><span class="gicon sm" style="background:${o.color}">${gameIcon(o)}</span>${esc(o.name)}</a>`).join("")}</div>
 </section>
 <section class="final"><a class="btn primary" href="/">Start comparing with friends</a></section>
 ` + foot;
@@ -144,7 +144,7 @@ function gamesHub(){
   const title = "Daily games: find a new puzzle to play today | Mindclub";
   const desc = `Browse ${total} daily games from many makers: words, maps, logic, chess, music and trivia. Play on each maker's site, and see which scores you can compare with friends.`;
   // The name's link covers the card (.xname::after); Play always opens the game itself.
-  const card = (g, first) => `<div class="xg${first ? " first" : ""}"${g.listed ? "" : " data-log"}><span class="gicon sm" style="background:${g.color}" aria-hidden="true">${esc(g.sym)}</span><span class="xt"><a class="xname" href="${g.listed ? `${esc(g.url)}" target="_blank" rel="noopener"` : `/${g.id}/"`}>${esc(g.name)}</a><span class="xwhat">${esc(g.what)}</span><span class="xby">${g.listed ? `${esc(g.by)} ↗` : `<span class="logs">Logs scores</span>${esc(g.by)}`}</span></span><a class="btn xplay" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)}">Play</a></div>`;
+  const card = (g, first) => `<div class="xg${first ? " first" : ""}"${g.listed ? "" : " data-log"}><span class="gicon sm" style="background:${g.color}" aria-hidden="true">${gameIcon(g)}</span><span class="xt"><a class="xname" href="${g.listed ? `${esc(g.url)}" target="_blank" rel="noopener"` : `/${g.id}/"`}>${esc(g.name)}</a><span class="xwhat">${esc(g.what)}</span><span class="xby">${g.listed ? `${esc(g.by)} ↗` : `<span class="logs">Logs scores</span>${esc(g.by)}`}</span></span><a class="btn xplay" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)}">Play</a></div>`;
   return head({ title, desc, path: "/games/", extra: `<script>document.documentElement.className = "js"</script>\n` + jsonld({ "@context": "https://schema.org", "@type": "ItemList",
     itemListElement: logged.map((g, i) => ({ "@type": "ListItem", position: i + 1, name: g.name, url: `${SITE}/${g.id}/` })) }) }) + `
 <section class="hero"><h1>Find a daily game</h1>
@@ -156,11 +156,11 @@ function gamesHub(){
     <div class="chips" role="group" aria-label="Category">${[["all", "All"], ["logs", "Logs scores"], ...CATS].map(([id, name]) => `<button type="button" data-xcat="${id}" aria-pressed="${id === "all"}"${id === "all" ? ' class="on"' : ""}>${esc(name)}</button>`).join("")}</div>
   </div>
 ${cats.map(c => `  <div class="xsec brief" data-cat="${c.id}"><div class="xhd"><h2>${esc(c.name)}</h2>${c.games.length > c.first.size ? `<button type="button" class="more needsjs" data-xmore="${c.games.length}" aria-expanded="false">Show all ${c.games.length}</button>` : ""}</div>
-${c.id === "new" ? `    <p class="note xintro">Recent daily games from small makers. Made one? <a href="#list-your-game">List your game</a>.</p>\n` : ""}    <div class="xlist">
+    <div class="xlist">
 ${c.games.map(g => "      " + card(g, c.first.has(g.id))).join("\n")}
     </div></div>`).join("\n")}
   <p class="note" id="hubNone" hidden>No game matches that. If one is missing, tell us below.</p>
-  <p class="note">Puzzle Rush and Zetamac can be played any time and don't have a daily puzzle. Mindclub links to these games and isn't affiliated with their makers.</p>
+  <p class="note">Puzzle Rush, Zetamac and Absurdle can be played any time and don't have a daily puzzle. Mindclub links to these games and isn't affiliated with their makers.</p>
 </section>
 <section>
   <h2>Play, log, see who won</h2>
@@ -185,7 +185,7 @@ ${c.games.map(g => "      " + card(g, c.first.has(g.id))).join("\n")}
   </form>
   <noscript><p>The form needs JavaScript. You can also <a href="/about.html#contact">send a message</a>.</p></noscript>
 </section>
-<script src="/config.js?v=48" defer></script>
+<script src="/config.js?v=49" defer></script>
 <script src="/hub.js?v=2" defer></script>
 ` + foot;
 }

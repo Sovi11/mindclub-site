@@ -119,7 +119,7 @@ kbd{font:500 11px 'JetBrains Mono',monospace;border:1px solid var(--line);border
 .btn.play{padding:7px 14px;font-size:13px;background:var(--ink);color:var(--bg)}
 .btn.play:hover{background:var(--accent);color:var(--on-accent)}
 .gicon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:700 16px 'JetBrains Mono',monospace;color:#fff;flex:none}
-.gicon.two{font-size:13px;letter-spacing:-.5px}
+.gicon svg{width:56%;height:56%;display:block}
 .mine{font:500 14px 'JetBrains Mono',monospace;color:var(--good);background:var(--good-soft);padding:5px 10px;border-radius:8px;white-space:nowrap}
 .done .mine::before{content:"✓ ";font-family:Inter,sans-serif}
 .people{display:flex;flex-direction:column;gap:7px;padding-top:4px}
@@ -353,7 +353,7 @@ textarea:focus{border-color:var(--accent)}
   #dropGames{display:none}
   .searchbar kbd{display:none}
 }
-@media (pointer:coarse){ .searchbar kbd{display:none} }
+@media (pointer:coarse){ .searchbar kbd,.pconly{display:none} }
 
 /* ---------- accounts / landing ---------- */
 .authwrap{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
@@ -409,7 +409,6 @@ textarea:focus{border-color:var(--accent)}
 .democard .dch{margin-top:12px;font-size:13px;font-weight:600;color:var(--good);background:var(--good-soft);border-radius:10px;padding:8px 10px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px}
 .chip .gicon{width:20px;height:20px;border-radius:6px;font-size:9px}
-.chip .gicon.two{font-size:7.5px;letter-spacing:-.3px}
 @media (max-width:900px){
   .authwrap{grid-template-columns:1fr}
   .authwrap .hero{border-right:none;border-bottom:1px solid var(--line);padding:28px 20px 32px;gap:14px}
@@ -498,7 +497,6 @@ input[type=time].field{max-width:180px}
 .xg{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .xacts{flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:8px}
 .xacts .fav{margin:-4px -6px 0 0}
-.xintro{margin:-4px 0 10px;font-size:13px;color:var(--muted)}
 .xt{flex:1;min-width:0}
 .xt a{text-decoration:none}
 .xt a:hover{color:var(--accent)}

@@ -50,6 +50,15 @@ test("categories hold every game once and open with four, never logged games alo
   }
 });
 
+test("every game has its own drawn icon, and New games comes last", () => {
+  const c = vm.createContext({}); vm.runInContext(read("icons.js") + "; this.I = ICONS;", c);
+  const ids = [...GAMES, WARMUP, ...LISTED].map(g => g.id);
+  for (const id of ids) assert.match(c.I[id] || "", /^<(path|circle|rect|line|poly|ellipse)/, `${id}: add it to scripts/build-icons.mjs`);
+  assert.equal(new Set(ids.map(id => c.I[id])).size, ids.length);
+  assert.equal(CATS.at(-1)[0], "new");
+  assert.ok(read("index.html").includes('src="icons.js?v='));
+});
+
 test("search ignores case and accents", () => {
   assert.ok(gameMatches(LISTED.find(g => g.id === "pokedoku"), "POKEMON"));
   assert.ok(gameMatches(GAMES.find(g => g.id === "wordle"), "nyt"));

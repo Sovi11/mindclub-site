@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=48">
+<link rel="stylesheet" href="styles.css?v=49">
 </head>
 <body>
 
@@ -76,7 +76,7 @@
       <a href="/waffle/">Waffle</a> <a href="/worldle/">Worldle</a> <a href="/globle/">Globle</a> <a href="/framed/">Framed</a> <a href="/nerdle/">Nerdle</a>
       <a href="/krillion/">Krillion</a> <a href="/hollowchess/">Hollow Chess</a> <a href="/puzzlerush/">Puzzle Rush</a> <a href="/zetamac/">Zetamac</a> · <a href="/games/">All games</a>
     </nav>
-    <div class="landlinks"><a href="https://chromewebstore.google.com/detail/mindclub/mbjkoedlkpmpnnkhfnbdiopgcekjojam" target="_blank" rel="noopener">Chrome extension</a><a href="about.html">About</a><a href="privacy.html">Privacy</a></div>
+    <div class="landlinks"><a class="pconly" href="https://chromewebstore.google.com/detail/mindclub/mbjkoedlkpmpnnkhfnbdiopgcekjojam" target="_blank" rel="noopener">Chrome extension</a><a href="about.html">About</a><a href="privacy.html">Privacy</a></div>
   </section>
   <section class="form" id="signin">
     <div class="authcard">
@@ -97,11 +97,11 @@
         <h2>Check your email</h2>
         <div class="muted">We sent a sign-in link to <b id="sentTo"></b>.</div>
         <ol class="steps">
-          <li>Open the email from Supabase Auth. It can take a minute, and may land in spam.</li>
-          <li>Click the link <b>in this same browser</b>. If your email opens it somewhere else, copy the link and paste it into this browser's address bar.</li>
-          <li>You'll land back here, signed in. This tab also updates by itself once you're in.</li>
+          <li>Find <b>Your sign-in link</b> from <b>Mindclub</b>. Check spam if it isn't there in a minute.</li>
+          <li>Open the link in this same browser. You'll land back here, signed in.</li>
         </ol>
-        <button class="btn ghost" data-act="authback" style="width:auto">Use a different email</button>
+        <a class="btn primary" id="openMail" href="https://mail.google.com/mail/#search/from%3Anoreply%40mindclub.in+in%3Aanywhere" target="_blank" rel="noopener" hidden>Open Gmail</a>
+        <button class="btn ghost" data-act="authback" style="width:auto;margin-top:10px">Use a different email</button>
       </div>
     </div>
   </section>
@@ -251,7 +251,7 @@
       <div class="top"><div><h1>Profile</h1><div class="sub">Your username, your stats and everything you've logged.</div></div>
         <button class="btn ghost" data-act="signout">Sign out</button></div>
       <div class="panel profcard">
-        <div class="profhead"><span class="av" id="pfAv"></span><div><div class="pfname" id="pfName"></div><div class="handle" id="pfHandle"></div></div></div>
+        <div class="profhead"><span class="av" id="pfAv"></span><div><div class="pfname" id="pfName"></div><div class="handle" id="pfHandle"></div><div class="gsub" id="pfEmail"></div></div></div>
         <form class="profform" id="nameForm">
           <div><label class="flabel" for="handleInput">Username</label>
             <div class="atfield"><span>@</span><input class="field" id="handleInput" maxlength="21" required placeholder="sam_k" autocapitalize="none" spellcheck="false" autocomplete="off"></div></div>
@@ -416,10 +416,11 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=48"></script>
-<script src="parser.js?v=48"></script>
-<script src="listed.js?v=48"></script>
-<script src="app.js?v=48"></script>
+<script src="config.js?v=49"></script>
+<script src="parser.js?v=49"></script>
+<script src="listed.js?v=49"></script>
+<script src="icons.js?v=49"></script>
+<script src="app.js?v=49"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>
