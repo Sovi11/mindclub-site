@@ -74,7 +74,7 @@ ${extra}
 const foot = `</main>
 <footer class="foot">
   <nav aria-label="Games">${GAMES.map(g => `<a href="/${g.id}/">${esc(g.name)}</a>`).join("")}</nav>
-  <p><a href="/">Mindclub</a> · <a href="/games/">All games</a> · <a href="/about.html">About</a> · <a href="/privacy.html">Privacy</a> · Free, no ads. Not affiliated with the games' makers.</p>
+  <p><a href="/">Mindclub</a> · <a href="/games/">All games</a> · <a href="/about.html">About</a> · <a href="/games/#list-your-game">List your game</a> · <a href="/privacy.html">Privacy</a> · Free, no ads. Not affiliated with the games' makers.</p>
 </footer>
 <script src="/track.js?v=2" defer></script>
 </body>

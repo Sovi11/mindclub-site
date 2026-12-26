@@ -103,3 +103,10 @@ test("/games/: title and description", () => {
   assert.doesNotMatch(title + desc, /\bfree\b/i);
   for (const [, json] of hub.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(json);
 });
+
+test("game makers can find the listing form from the app, the front page, About and every game page", () => {
+  const to = 'href="/games/#list-your-game"';
+  assert.match(hub, /id="list-your-game"/);
+  assert.equal(read("index.html").split(to).length - 1, 2);
+  for (const f of ["about.html", "games/index.html", "wordle/index.html"]) assert.ok(read(f).includes(to), f);
+});
