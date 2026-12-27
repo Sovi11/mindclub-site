@@ -29,7 +29,7 @@
     if(more){
       const open = more.closest(".xsec").classList.toggle("open");
       more.setAttribute("aria-expanded", open);
-      more.textContent = open ? "Show fewer" : `Show all ${more.dataset.xmore}`;
+      more.textContent = open ? more.dataset.less : more.dataset.label;
     }
   });
   draw();   // the browser may have kept a search from before a reload

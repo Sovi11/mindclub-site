@@ -14,6 +14,7 @@ const CATS = [
   ["screen", "Film, music & games"],
   ["trivia", "Trivia & sport"],
   ["new", "New games"],      // recently launched, from small makers. After a month or two, move each to its own category.
+                             // Kept in a corner on purpose: last, folded to one line, and without its own filter.
 ];
 
 // Category and one line about each game Mindclub logs.
@@ -139,14 +140,19 @@ const LISTED = [
 });
 
 // Games grouped by category, the ones Mindclub logs first. `first` holds the few shown before "Show all":
-// two of each kind, so a category never opens on logged games alone.
+// two of each kind, so a category never opens on logged games alone. `two` is the pair shown on phones.
+// New games shows none until it's opened.
 const FIRST_IN_CAT = 4;
+const FILTERS = [["all", "All"], ["logs", "Logs scores"], ...CATS.filter(c => c[0] !== "new")];
 function gamesByCat(logged){
   const all = logged.map(g => ({ ...g, cat: LOGGED_INFO[g.id][0], what: LOGGED_INFO[g.id][1] })).concat(LISTED);
   return CATS.map(([id, name]) => {
     const games = all.filter(g => g.cat === id), listed = games.filter(g => g.listed);
+    if(id === "new") return { id, name, games, first: new Set(), two: new Set() };
     const top = games.filter(g => !g.listed).slice(0, Math.max(2, FIRST_IN_CAT - listed.length));
-    return { id, name, games, first: new Set([...top, ...listed.slice(0, FIRST_IN_CAT - top.length)].map(g => g.id)) };
+    const first = new Set([...top, ...listed.slice(0, FIRST_IN_CAT - top.length)].map(g => g.id));
+    const two = new Set([...new Set([top[0], listed[0], ...games])].filter(Boolean).slice(0, 2).map(g => g.id));
+    return { id, name, games, first, two };
   });
 }
 // Search over a game's name, site and description, ignoring case and accents.

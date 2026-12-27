@@ -640,10 +640,12 @@ function renderChallenges(){
   const waitingMe = all.filter(c => chState(c) === "open" && c.my_label == null);
   const waitingThem = all.filter(c => chState(c) === "open" && c.my_label != null);
   const finished = all.filter(c => chState(c) !== "open");
-  const empty = t => `<div class="nofriends">${t}</div>`;
-  $("chIn").innerHTML = waitingMe.length ? waitingMe.map(c => chRow(c)).join("") : empty("Nothing to play right now.");
-  $("chOut").innerHTML = waitingThem.length ? waitingThem.map(c => chRow(c)).join("") : empty("Nobody owes you a result.");
-  $("chDone").innerHTML = finished.length ? finished.map(c => chRow(c)).join("") : empty("Finished challenges show up here.");
+  $("chIn").innerHTML = waitingMe.map(c => chRow(c)).join("");
+  $("chOut").innerHTML = waitingThem.map(c => chRow(c)).join("");
+  $("chDone").innerHTML = finished.map(c => chRow(c)).join("");
+  // Only the lists with something in them show; with none, one line says so.
+  for(const [id, list] of [["chIn", waitingMe], ["chOut", waitingThem], ["chDone", finished]]) $(id).closest(".panel").hidden = !list.length;
+  $("chNone").hidden = all.length > 0;
   $("chInCount").textContent = waitingMe.length || "";
   $("chOutCount").textContent = waitingThem.length || "";
   $("chBadge").hidden = !waitingMe.length; $("chBadge").textContent = waitingMe.length;
@@ -992,7 +994,7 @@ NARROW.addEventListener("change", () => S.profile && renderExplore());
 function renderExplore(){
   const ids = starIds(), q = ($("pickSearch").value || "").trim(), cats = gamesByCat(GAMES);
   $("pickCount").textContent = `${ids.length} starred`;
-  $("xCats").innerHTML = [["all", "All"], ["logs", "Logs scores"], ...CATS].map(([id, name]) =>
+  $("xCats").innerHTML = FILTERS.map(([id, name]) =>
     `<button class="tab ${id === xCat ? "on" : ""}" type="button" data-xcat="${id}" aria-pressed="${id === xCat}">${esc(name)}</button>`).join("");
   const card = g => `<div class="xg">${iconHtml(g)}
       <div class="xt"><a class="gname" href="${esc(g.url)}" target="_blank" rel="noopener" ${g.listed ? "" : `data-play="${g.id}"`}>${esc(g.name)}</a>
@@ -1003,12 +1005,10 @@ function renderExplore(){
   $("picker").innerHTML = cats.map(c => {
     const found = c.games.filter(g => (xCat === "all" || xCat === c.id || (xCat === "logs" && !g.listed)) && (!q || gameMatches(g, q)));
     if(!found.length) return "";
-    const first = found.filter(g => c.first.has(g.id));
-    // Phones show two: one Mindclub logs and one it only links to, where there are both.
-    const few = NARROW.matches ? [...new Set([first.find(g => !g.listed), first.find(g => g.listed), ...first])].filter(Boolean).slice(0, 2) : first;
+    const few = found.filter(g => (NARROW.matches ? c.two : c.first).has(g.id));
     const brief = xCat === "all" && !q, open = !brief || xOpen.has(c.id), shown = open ? found : few;
     return `<section class="xsec"><div class="xhd"><h3>${esc(c.name)}</h3>${brief && found.length > few.length
-      ? `<button class="linkbtn" type="button" data-xmore="${c.id}" aria-expanded="${open}">${open ? "Show fewer" : `Show all ${found.length}`}</button>` : ""}</div>
+      ? `<button class="linkbtn" type="button" data-xmore="${c.id}" aria-expanded="${open}">${open ? (few.length ? "Show fewer" : "Hide") : `Show ${few.length ? "all " : ""}${found.length}`}</button>` : ""}</div>
       <div class="xlist">${shown.map(card).join("")}</div></section>`;
   }).join("") || `<div class="nomatch">No game matches "${esc(q)}". You can suggest it below.</div>`;
 }

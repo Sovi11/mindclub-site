@@ -45,7 +45,8 @@ test("categories hold every game once and open with four, never logged games alo
   const cats = gamesByCat(GAMES), all = cats.flatMap(c => c.games.map(g => g.id));
   assert.equal(all.length, GAMES.length + LISTED.length); assert.equal(new Set(all).size, all.length);
   for (const c of cats) {
-    assert.equal(c.first.size, 4, c.id);
+    if (c.id === "new") { assert.equal(c.first.size + c.two.size, 0, "New games stays folded"); continue; }
+    assert.equal(c.first.size, 4, c.id); assert.equal(c.two.size, 2, c.id);
     assert.ok(c.games.some(g => g.listed && c.first.has(g.id)), c.id);
   }
 });

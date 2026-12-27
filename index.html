@@ -38,7 +38,7 @@
 <meta name="apple-mobile-web-app-title" content="Mindclub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@500;600;700&family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=50">
+<link rel="stylesheet" href="styles.css?v=51">
 <!-- The front page is plain HTML, so it shows at once and search engines and AI assistants can read it without running
      scripts. Someone already signed in, or arriving from a sign-in link, doesn't see it flash up first. -->
 <script>try { if(localStorage.getItem("sb-kuiyymiwzsjiwgsgcxqk-auth-token") || /[#&?](access_token|code)=/.test(location.hash + location.search)) document.documentElement.classList.add("returning"); } catch(e) {}</script>
@@ -192,6 +192,7 @@
         <div><h1>Challenges</h1><div class="sub">Challenge people who follow you to beat you at today's puzzle.</div></div>
         <button class="btn primary" data-act="challenge">+ New challenge</button>
       </div>
+      <div class="panel nofriends" id="chNone">No challenges yet. Yours show up here until you've both played.</div>
       <div class="panel"><h3>Waiting on you <small id="chInCount"></small></h3><div class="chlist" id="chIn"></div></div>
       <div class="panel"><h3>Waiting on them <small id="chOutCount"></small></h3><div class="chlist" id="chOut"></div></div>
       <div class="panel"><h3>Finished <small>last 2 weeks</small></h3><div class="chlist" id="chDone"></div></div>
@@ -246,7 +247,7 @@
       </label>
       <div class="tabs xcats" id="xCats" role="group" aria-label="Category"></div>
       <div id="picker"></div>
-      <p class="muted xnote">Games marked <span class="logs">Logs scores</span> can be logged here and compared with friends. The rest open on their maker's own site and don't count towards your streak. Mindclub isn't affiliated with their makers.</p>
+      <p class="muted xnote">Only games marked <span class="logs">Logs scores</span> can be compared with friends and count towards your streak. Mindclub isn't affiliated with the makers.</p>
       <details class="panel suggest">
         <summary>Suggest a game</summary>
         <div class="muted">Is there a daily game you want to log here? Suggest it, or vote for someone else's idea. The most-wanted ones get added first.</div>
@@ -430,11 +431,11 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-<script src="config.js?v=50"></script>
-<script src="parser.js?v=50"></script>
-<script src="listed.js?v=50"></script>
-<script src="icons.js?v=50"></script>
-<script src="app.js?v=50"></script>
+<script src="config.js?v=51"></script>
+<script src="parser.js?v=51"></script>
+<script src="listed.js?v=51"></script>
+<script src="icons.js?v=51"></script>
+<script src="app.js?v=51"></script>
 <script src="track.js?v=2" defer></script>
 </body>
 </html>

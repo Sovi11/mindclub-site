@@ -43,6 +43,7 @@ h3{font-size:16px;margin:20px 0 4px}
 .xg{position:relative;display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
 .xg:hover{border-color:var(--accent)}
 .js .brief:not(.open) .xg:not(.first){display:none}
+@media (max-width:640px){ .js .brief:not(.open) .xg:not(.two){display:none} .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px} .chips button{flex:none} }
 .xt{min-width:0}
 .xname{font-weight:600;color:var(--ink);text-decoration:none}
 .xname::after{content:"";position:absolute;inset:0;border-radius:14px}
