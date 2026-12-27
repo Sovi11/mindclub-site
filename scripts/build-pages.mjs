@@ -1,6 +1,8 @@
-// Builds the static SEO pages: one page per game (/<id>/), /games/, sitemap.xml and robots.txt.
+// Builds the static SEO pages: one page per game (/<id>/), /games/, two guides, llms.txt, sitemap.xml and robots.txt.
 // Run after adding or renaming a game:  node scripts/build-pages.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const root = new URL("../", import.meta.url);
@@ -64,7 +66,7 @@ function head({ title, desc, path, extra = "" }){
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pages.css?v=4">
+<link rel="stylesheet" href="/pages.css?v=5">
 ${extra}
 </head>
 <body>
@@ -74,7 +76,7 @@ ${extra}
 const foot = `</main>
 <footer class="foot">
   <nav aria-label="Games">${GAMES.map(g => `<a href="/${g.id}/">${esc(g.name)}</a>`).join("")}</nav>
-  <p><a href="/">Mindclub</a> · <a href="/games/">All games</a> · <a href="/about.html">About</a> · <a href="/games/#list-your-game">List your game</a> · <a href="/privacy.html">Privacy</a> · Free, no ads. Not affiliated with the games' makers.</p>
+  <p><a href="/">Mindclub</a> · <a href="/games/">All games</a> · <a href="/games-like-wordle/">Games like Wordle</a> · <a href="/compare-scores/">Ways to compare scores</a> · <a href="/about.html">About</a> · <a href="/games/#list-your-game">List your game</a> · <a href="/privacy.html">Privacy</a> · Free, no ads. Not affiliated with the games' makers.</p>
 </footer>
 <script src="/track.js?v=2" defer></script>
 </body>
@@ -88,6 +90,7 @@ function gamePage(g){
   const title = `${long} with friends: compare scores, no spoilers | Mindclub`;
   const desc = `Compare your daily ${long} results with friends. See who won today, keep a streak, and challenge friends to beat your score, without spoilers.`;
   const faq = [
+    [`What is ${long}?`, `${what} You play it at ${new URL(g.url).hostname.replace(/^www\./, "")}, and you can log your result in Mindclub to compare it with friends.`],
     [`How do I compare ${long} scores with friends?`, g.typed
       ? `Play ${long}, then type your score into Mindclub, like "${g.typed}".${g.id === "zetamac" ? " With the Mindclub Chrome extension, your Zetamac score logs itself when the game ends." : ""} Follow your friends by their @handle and you'll see who had the best run today.`
       : `Play ${long}, tap its Share button, and paste the result into Mindclub, or install the Mindclub Chrome extension and it logs the result for you. Follow your friends by their @handle and you'll see a ranked board for every puzzle you both played.`],
@@ -185,10 +188,133 @@ ${c.games.map(g => "      " + card(g, c.first.has(g.id))).join("\n")}
   </form>
   <noscript><p>The form needs JavaScript. You can also <a href="/about.html#contact">send a message</a>.</p></noscript>
 </section>
-<script src="/config.js?v=49" defer></script>
+<script src="/config.js?v=50" defer></script>
 <script src="/hub.js?v=2" defer></script>
 ` + foot;
 }
+
+// ---------- guides ----------
+// Two questions people type into Google or ask an AI assistant, answered on one page each.
+const CHECKED = "2026-12-27", CHECKED_TEXT = "27 December 2026";   // when the facts about other apps were last checked
+const byId = Object.fromEntries([...gamesByCat(GAMES).flatMap(c => c.games), ...LISTED].map(g => [g.id, g]));
+const need = id => { if (!byId[id]) throw new Error(`Guide names a game that isn't listed: ${id}`); return byId[id]; };
+const gameLink = g => g.listed ? `<a href="${esc(g.url)}" rel="noopener" target="_blank">${esc(g.name)}</a>` : `<a href="/${g.id}/">${esc(g.name)}</a>`;
+
+const LIKE_WORDLE = [
+  ["More than one word at a time", ["quordle", "octordle", "squareword", "waffle"]],
+  ["Meaning instead of spelling", ["contexto", "semantle", "connections", "strands"]],
+  ["Wordle with a twist", ["absurdle", "antiwordle", "dontwordle", "fibble", "alphaguess", "weaver"]],
+  ["Numbers and maths", ["nerdle", "summle", "sumplete", "zetamac"]],
+  ["Maps and countries", ["worldle", "globle", "travle", "tradle", "flagle"]],
+  ["Movies, music and video games", ["framed", "bandle", "cinenerdle", "guessthegame"]],
+  ["Logic and deduction", ["cluesbysam", "murdle", "dailyakari", "nonodaily"]],
+  ["Chess", ["chesscomdaily", "lichessdaily", "hollowchess", "echochess"]],
+  ["History and trivia", ["timdle", "wikitrivia", "chronophoto", "catfishing"]],
+];
+function likeWordle(){
+  const n = LIKE_WORDLE.reduce((k, [, ids]) => k + ids.length, 0);
+  const title = `Games like Wordle: ${n} daily puzzles, sorted by what you like | Mindclub`;
+  const desc = `${n} games like Wordle, grouped by what you enjoy: more words at once, meaning, maths, maps, movies, logic, chess and history, with one line on how each is played.`;
+  const all = LIKE_WORDLE.flatMap(([, ids]) => ids.map(need));
+  return head({ title, desc, path: "/games-like-wordle/", extra: jsonld({ "@context": "https://schema.org", "@graph": [
+      { "@type": "Article", headline: "Games like Wordle, sorted by what you like", description: desc, url: `${SITE}/games-like-wordle/`, dateModified: CHECKED, image: `${SITE}/og.png`, author: { "@type": "Organization", name: "Mindclub", url: `${SITE}/` }, publisher: { "@id": `${SITE}/#org` } },
+      { "@type": "ItemList", itemListElement: all.map((g, i) => ({ "@type": "ListItem", position: i + 1, name: g.name, url: g.listed ? g.url : `${SITE}/${g.id}/` })) },
+    ] }) }) + `
+<section class="hero"><h1>Games like Wordle</h1>
+  <p class="lede">If you like Wordle, try Quordle for four words at once, Connections for word groups, Contexto for meaning instead of spelling, Nerdle for maths, or Worldle for countries. Here are ${n}, sorted by what you like.</p>
+</section>
+${LIKE_WORDLE.map(([name, ids]) => `<section>
+  <h2>${esc(name)}</h2>
+  <ul class="picks">
+${ids.map(need).map(g => `    <li><b>${gameLink(g)}</b>: ${esc(g.what)}</li>`).join("\n")}
+  </ul>
+</section>`).join("\n")}
+<section>
+  <h2>Play them with friends</h2>
+  <p>Mindclub logs results from ${GAMES.length} daily games, shows which friend won each one, and hides their score until you've played. ${all.filter(g => !g.listed).map(g => gameLink(g)).join(", ")} from this page all work with it.</p>
+  <div class="cta"><a class="btn primary" href="/">Compare scores with friends</a><a class="btn ghost" href="/games/">See every daily game</a></div>
+  <p class="note">Zetamac and Absurdle can be played any time and don't have a daily puzzle. Mindclub isn't affiliated with these games' makers. Last updated ${CHECKED_TEXT}.</p>
+</section>
+` + foot;
+}
+
+const WAYS = [
+  ["Group chat", "Any game with a Share button", "Paste your result into the chat", "Everyone sees a result as soon as it's posted, and nobody keeps the score"],
+  ["NYT Games app leaderboard", "Wordle, Connections, Spelling Bee and the Mini", "Add friends in the NYT Games app", "New York Times games only"],
+  ["LinkedIn connections leaderboard", "LinkedIn's own games, including Queens, Tango, Zip, Pinpoint, Crossclimb and Mini Sudoku", "Opt in. Only connections who also opted in can see you", "LinkedIn games only"],
+  ["Mindclub", `${GAMES.length} games from different makers, including Wordle, Connections, Queens, Quordle, Worldle and Krillion`, "Paste your result, or let the Chrome extension log it. Follow friends by @handle", "A friend's score stays hidden until you've played the same puzzle"],
+];
+function compareScores(){
+  const title = "How to compare Wordle, Connections and Queens scores with friends | Mindclub";
+  const desc = "Four ways to compare daily puzzle scores with friends: a group chat, the NYT Games leaderboard, LinkedIn's leaderboard and Mindclub, and which games each one covers.";
+  const faq = [
+    ["Is there one leaderboard for Wordle, Connections and Queens?", `Yes. The New York Times app only covers New York Times games and LinkedIn only covers its own, so neither shows all three. Mindclub logs results from ${GAMES.length} games, including Wordle, Connections and Queens, and ranks you against friends in one place.`],
+    ["How do I compare Wordle scores with friends without spoilers?", "Use something that hides results until you've played. In Mindclub, a friend's score stays hidden until you've logged the same puzzle yourself. In a group chat, everyone sees a result as soon as it's posted."],
+    ["Can I see who won Wordle this week?", "Yes. Mindclub has a weekly leaderboard across every game you and your friends both played, as well as a ranked board for each day's puzzle."],
+    ["Do my friends need to play the same games?", "No. Your results only count against each other on puzzles you both played."],
+  ];
+  return head({ title, desc, path: "/compare-scores/", extra: jsonld({ "@context": "https://schema.org", "@graph": [
+      { "@type": "Article", headline: "How to compare Wordle, Connections and Queens scores with friends", description: desc, url: `${SITE}/compare-scores/`, dateModified: CHECKED, image: `${SITE}/og.png`, author: { "@type": "Organization", name: "Mindclub", url: `${SITE}/` }, publisher: { "@id": `${SITE}/#org` } },
+      { "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+    ] }) }) + `
+<section class="hero"><h1>How to compare daily puzzle scores with friends</h1>
+  <p class="lede">If you all play only New York Times games, use the leaderboard in the NYT Games app. If you only play LinkedIn's games, use LinkedIn's. If your group plays a mix, like Wordle, Connections and Queens, Mindclub puts them on one board.</p>
+</section>
+<section>
+  <h2>Four ways, side by side</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Where</th><th>Games</th><th>How it works</th><th>Good to know</th></tr></thead>
+    <tbody>
+${WAYS.map(([a, b, c, d]) => `      <tr><th scope="row">${esc(a)}</th><td>${esc(b)}</td><td>${esc(c)}</td><td>${esc(d)}</td></tr>`).join("\n")}
+    </tbody>
+  </table></div>
+  <p class="note">Written by Mindclub, so we're not neutral. Facts about the other apps come from <a href="https://apps.apple.com/us/app/nyt-games-word-games-sudoku/id307569751" rel="noopener" target="_blank">the NYT Games listing</a> and <a href="https://www.linkedin.com/help/linkedin/answer/a6284860" rel="noopener" target="_blank">LinkedIn's help pages</a>, checked ${CHECKED_TEXT}.</p>
+</section>
+<section>
+  <h2>Setting it up in Mindclub</h2>
+  <ol class="steps">
+    <li><b>Play</b> your puzzles where you always do.</li>
+    <li><b>Log the result.</b> Tap Share in the game and paste it into Mindclub, or let the Chrome extension log it.</li>
+    <li><b>Send friends your link.</b> Follow each other, and every puzzle you both played gets a ranked board.</li>
+  </ol>
+  <div class="cta"><a class="btn primary" href="/">Try it now</a><a class="btn ghost" href="/games/">See the games</a></div>
+</section>
+<section>
+  <h2>Questions</h2>
+  ${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("\n  ")}
+</section>
+` + foot;
+}
+
+// llms.txt (llmstxt.org): the site in plain text, for AI assistants that look for one.
+const llms = () => `# Mindclub
+
+> Mindclub (${SITE}/) is a website for people who play daily puzzles with friends. You log your results from ${GAMES.length} games, including Wordle, Connections and LinkedIn's Queens, and see which friend won each one. A friend's score stays hidden until you've played the same puzzle.
+
+- Logging: paste the game's Share text, type the score (Puzzle Rush, Zetamac), or use the Chrome extension, which logs it when you tap Share.
+- Friends: follow people by @handle. Each puzzle has a ranked board, and there is a weekly leaderboard across all games.
+- Also: streaks, badges and challenges.
+- Price: free, with no ads. You can try it as a guest without signing up.
+- Works in any web browser, on phones and computers. The extension is for Chrome, Edge, Brave and other Chromium browsers on a computer.
+- Mindclub doesn't host the other makers' puzzles and isn't affiliated with the New York Times, LinkedIn or any other game maker.
+
+## Guides
+
+- [How to compare Wordle, Connections and Queens scores with friends](${SITE}/compare-scores/): group chat, the NYT Games leaderboard, LinkedIn's leaderboard and Mindclub, side by side
+- [Games like Wordle](${SITE}/games-like-wordle/): daily puzzles sorted by what you like
+- [Daily games list](${SITE}/games/): ${GAMES.filter(g => g.by !== "LinkedIn").length + LISTED.length} daily games from many makers, by category
+
+## Games Mindclub logs
+
+${GAMES.map(g => `- [${ABOUT[g.id][1]}](${SITE}/${g.id}/): ${LOGGED_INFO[g.id][1]} Ranking: ${ABOUT[g.id][0]}`).join("\n")}
+
+## About
+
+- [About Mindclub](${SITE}/about.html): who makes it and how to get in touch
+- [Privacy](${SITE}/privacy.html): what is stored and who can see it
+- [Chrome extension](https://chromewebstore.google.com/detail/mindclub/mbjkoedlkpmpnnkhfnbdiopgcekjojam)
+- [List a game](${SITE}/games/#list-your-game): for people who make a daily game
+`;
 
 for (const g of GAMES){
   mkdirSync(new URL(`${g.id}/`, root), { recursive: true });
@@ -196,12 +322,24 @@ for (const g of GAMES){
 }
 mkdirSync(new URL("games/", root), { recursive: true });
 writeFileSync(new URL("games/index.html", root), gamesHub());
+for (const [dir, html] of [["games-like-wordle", likeWordle()], ["compare-scores", compareScores()]]){
+  mkdirSync(new URL(`${dir}/`, root), { recursive: true });
+  writeFileSync(new URL(`${dir}/index.html`, root), html);
+}
+writeFileSync(new URL("llms.txt", root), llms());
 
-const urls = [["/", "daily", "1.0"], ["/games/", "weekly", "0.8"], ...GAMES.map(g => [`/${g.id}/`, "monthly", "0.7"]), ["/about.html", "yearly", "0.3"], ["/privacy.html", "yearly", "0.2"]];
+// A page's sitemap date is when it last changed: today if it has uncommitted changes, otherwise its last commit.
+const git = (...args) => execFileSync("git", args, { cwd: fileURLToPath(root), encoding: "utf8" }).trim();
+const lastmod = path => {
+  const file = path.endsWith("/") ? `${path.slice(1)}index.html` : path.slice(1);
+  return git("status", "--porcelain", "--", file) ? today : git("log", "-1", "--format=%cs", "--", file) || today;
+};
+
+const urls = [["/", "daily", "1.0"], ["/games/", "weekly", "0.8"], ["/compare-scores/", "monthly", "0.8"], ["/games-like-wordle/", "monthly", "0.8"], ...GAMES.map(g => [`/${g.id}/`, "monthly", "0.7"]), ["/about.html", "yearly", "0.3"], ["/privacy.html", "yearly", "0.2"]];
 writeFileSync(new URL("sitemap.xml", root), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(([p, f, pr]) => `  <url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join("\n")}
+${urls.map(([p, f, pr]) => `  <url><loc>${SITE}${p}</loc><lastmod>${lastmod(p)}</lastmod><changefreq>${f}</changefreq><priority>${pr}</priority></url>`).join("\n")}
 </urlset>
 `);
 writeFileSync(new URL("robots.txt", root), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-console.log(`Built ${GAMES.length} game pages, /games/ (${LISTED.length} more listed), sitemap.xml (${urls.length} URLs), robots.txt`);
+console.log(`Built ${GAMES.length} game pages, /games/ (${LISTED.length} more listed), 2 guides, llms.txt, sitemap.xml (${urls.length} URLs), robots.txt`);

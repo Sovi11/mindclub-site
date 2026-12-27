@@ -38,7 +38,44 @@ test("homepage JSON-LD parses", () => {
 });
 
 test("every public page loads the visit counter", () => {
-  for (const p of ["index.html", "privacy.html", "404.html", "games/index.html", ...GAMES.map(g => `${g.id}/index.html`)]) {
+  for (const p of ["index.html", "privacy.html", "404.html", "games/index.html", "games-like-wordle/index.html", "compare-scores/index.html", ...GAMES.map(g => `${g.id}/index.html`)]) {
     assert.match(read(p), /<script src="\/?track\.js\?v=\d+" defer><\/script>/, p);
   }
+});
+
+// Crawlers that don't run scripts, most AI assistants' among them, only see what the HTML itself shows.
+test("the front page can be read without running scripts", () => {
+  const home = read("index.html");
+  assert.match(home, /<div class="authwrap" id="authScreen">/);
+  assert.match(home, /classList\.add\("returning"\)/);
+  assert.match(read("app.js"), /classList\.remove\("returning"\)/);
+  assert.ok(home.includes(`sb-${new URL(read("config.js").match(/supabaseUrl: "([^"]+)"/)[1]).hostname.split(".")[0]}-auth-token`));
+});
+
+test("every question in the structured data is on the page, word for word", () => {
+  const plain = s => s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+  for (const p of ["index.html", "compare-scores/index.html", ...GAMES.map(g => `${g.id}/index.html`)]) {
+    const html = read(p), body = plain(html.slice(html.indexOf("<body>")));
+    let n = 0;
+    for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))
+      for (const node of JSON.parse(json)["@graph"] ?? [])
+        for (const q of node["@type"] === "FAQPage" ? node.mainEntity : []) {
+          n++;
+          assert.ok(body.includes(`<h3>${q.name}</h3><p>${q.acceptedAnswer.text}</p>`), `${p}: ${q.name}`);
+        }
+    assert.ok(n >= 4, p);
+  }
+});
+
+test("guides and llms.txt are built, linked and name every game", () => {
+  const sitemap = read("sitemap.xml"), home = read("index.html"), llms = read("llms.txt");
+  for (const p of ["games-like-wordle", "compare-scores"]) {
+    const html = read(`${p}/index.html`), title = html.match(/<title>([^<]*)<\/title>/)[1], desc = html.match(/<meta name="description" content="([^"]*)">/)[1];
+    assert.ok(title.length >= 20 && title.length <= 90, title); assert.ok(desc.length >= 80 && desc.length <= 200, `${desc.length}`);
+    assert.doesNotMatch(title + desc, /\bfree\b/i);
+    assert.ok(sitemap.includes(`https://mindclub.in/${p}/`)); assert.ok(home.includes(`href="/${p}/"`)); assert.ok(llms.includes(`https://mindclub.in/${p}/`));
+    for (const [, json] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(json);
+  }
+  for (const g of GAMES) assert.ok(llms.includes(`https://mindclub.in/${g.id}/`), g.id);
+  assert.doesNotMatch(home.match(/<title>([^<]*)/)[1] + home.match(/<meta name="description" content="([^"]*)"/)[1], /\bfree\b/i);
 });

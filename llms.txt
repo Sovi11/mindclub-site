@@ -1,0 +1,48 @@
+# Mindclub
+
+> Mindclub (https://mindclub.in/) is a website for people who play daily puzzles with friends. You log your results from 22 games, including Wordle, Connections and LinkedIn's Queens, and see which friend won each one. A friend's score stays hidden until you've played the same puzzle.
+
+- Logging: paste the game's Share text, type the score (Puzzle Rush, Zetamac), or use the Chrome extension, which logs it when you tap Share.
+- Friends: follow people by @handle. Each puzzle has a ranked board, and there is a weekly leaderboard across all games.
+- Also: streaks, badges and challenges.
+- Price: free, with no ads. You can try it as a guest without signing up.
+- Works in any web browser, on phones and computers. The extension is for Chrome, Edge, Brave and other Chromium browsers on a computer.
+- Mindclub doesn't host the other makers' puzzles and isn't affiliated with the New York Times, LinkedIn or any other game maker.
+
+## Guides
+
+- [How to compare Wordle, Connections and Queens scores with friends](https://mindclub.in/compare-scores/): group chat, the NYT Games leaderboard, LinkedIn's leaderboard and Mindclub, side by side
+- [Games like Wordle](https://mindclub.in/games-like-wordle/): daily puzzles sorted by what you like
+- [Daily games list](https://mindclub.in/games/): 95 daily games from many makers, by category
+
+## Games Mindclub logs
+
+- [Wordle](https://mindclub.in/wordle/): Guess the hidden five-letter word in six tries. Ranking: Fewer guesses rank higher. A miss (X/6) ranks below every solve.
+- [Connections](https://mindclub.in/connections/): Sort sixteen words into four groups of four. Ranking: Fewer mistakes rank higher, so a perfect solve beats everyone. Four mistakes counts as a miss.
+- [Strands](https://mindclub.in/strands/): Find the theme words and the spangram hidden in a grid of letters. Ranking: Fewer hints rank higher. A no-hint solve is the best result.
+- [Mini Crossword](https://mindclub.in/mini/): Solve the New York Times' small daily crossword. Ranking: The fastest time ranks first.
+- [Queens](https://mindclub.in/queens/): Place one crown in every row, column and colour region, with no two crowns touching. Ranking: The fastest time ranks first.
+- [Tango](https://mindclub.in/tango/): Fill the grid with suns and moons so every row and column is balanced. Ranking: The fastest time ranks first.
+- [Zip](https://mindclub.in/zip/): Draw one path through every cell, passing the numbers in order. Ranking: The fastest time ranks first.
+- [Pips](https://mindclub.in/pips/): Place dominoes so every coloured region meets its rule, at easy, medium or hard. Ranking: A harder level ranks first, then the faster time.
+- [Pinpoint](https://mindclub.in/pinpoint/): Guess the category that links five words, revealed one at a time. Ranking: Fewer guesses rank higher.
+- [Crossclimb](https://mindclub.in/crossclimb/): Solve trivia clues to build a word ladder, one letter change at a time. Ranking: The fastest time ranks first.
+- [Mini Sudoku](https://mindclub.in/minisudoku/): Fill a six-by-six sudoku grid. Ranking: The fastest time ranks first.
+- [Krillion](https://mindclub.in/krillion/): Score as many points as you can in Krillion's daily puzzle. Ranking: More points rank higher.
+- [Quordle](https://mindclub.in/quordle/): Solve four Wordles at once in nine guesses. Ranking: A lower total number of guesses ranks higher. Missing a word counts as a miss.
+- [Octordle](https://mindclub.in/octordle/): Solve eight Wordles at once. Ranking: A lower score ranks higher. Missing a word counts as a miss.
+- [Waffle](https://mindclub.in/waffle/): Swap letters to fix a waffle-shaped word grid in fifteen swaps or fewer. Ranking: More stars (swaps to spare) rank higher.
+- [Worldle](https://mindclub.in/worldle/): Guess the country from its outline in six tries. Ranking: Fewer guesses rank higher. A miss ranks below every solve.
+- [Globle](https://mindclub.in/globle/): Find the mystery country, guided by how close each guess is. Ranking: Fewer guesses rank higher.
+- [Framed](https://mindclub.in/framed/): Name the movie from up to six frames. Ranking: Fewer frames rank higher. A miss ranks below every solve.
+- [Nerdle](https://mindclub.in/nerdle/): Guess the hidden maths equation in six tries. Ranking: Fewer guesses rank higher. A miss ranks below every solve.
+- [Hollow Chess](https://mindclub.in/hollowchess/): Solve the daily puzzle from Hollow Chess, the chess variant where you can move the board's squares. Ranking: A first-try solve ranks first, then the faster time.
+- [Chess.com Puzzle Rush](https://mindclub.in/puzzlerush/): Solve as many chess puzzles as you can against the clock on Chess.com, in 3 minutes, 5 minutes or Survival. Ranking: Your best run of the day counts, and more puzzles rank higher. You're only ranked against friends who played the same mode that day.
+- [Zetamac](https://mindclub.in/zetamac/): Answer as many quick arithmetic problems as you can in two minutes, the mental maths drill traders use. Ranking: Your best run of the day counts, and more correct answers rank higher. You're only ranked against friends who played the same length that day (120 seconds by default).
+
+## About
+
+- [About Mindclub](https://mindclub.in/about.html): who makes it and how to get in touch
+- [Privacy](https://mindclub.in/privacy.html): what is stored and who can see it
+- [Chrome extension](https://chromewebstore.google.com/detail/mindclub/mbjkoedlkpmpnnkhfnbdiopgcekjojam)
+- [List a game](https://mindclub.in/games/#list-your-game): for people who make a daily game

@@ -196,6 +196,7 @@ sb.auth.onAuthStateChange((_event, session) => {
 
 function showAuth(){
   $("appScreen").hidden = true; $("authScreen").hidden = false;
+  document.documentElement.classList.remove("returning");   // set in index.html while a saved sign-in is checked
   const h = local.get("mc-follow"), g = G(local.get("mc-follow-game"));
   $("joinBadge").hidden = !h;
   $("heroInvite").hidden = !h;

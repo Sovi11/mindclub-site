@@ -1,4 +1,5 @@
 [hidden]{display:none !important}
+.returning #authScreen{display:none}
 /* Clean and minimal, with a Krillion-ish sea palette: pale sky by day, deep water by night.
    Pixel font only on the wordmark; spaced mono for small labels and numbers. */
 :root{
@@ -362,12 +363,14 @@ textarea:focus{border-color:var(--accent)}
 .authwrap .hero h1{font-size:34px;line-height:1;margin:0}
 .authwrap .hero .tagline{font:650 34px/1.18 Inter,sans-serif;letter-spacing:-.02em;max-width:480px;margin:6px 0 0}
 .authwrap .hero .subline{font-size:16.5px;line-height:1.5;color:var(--muted);max-width:470px;margin:0 0 4px}
-.authwrap .hiw{margin-top:14px}
+.authwrap .hiw{margin-top:14px;min-height:293px}   /* the space it fills once app.js runs, so nothing jumps */
 .authwrap .hero .tagline span{display:inline-block}
 .owntry{max-width:440px;font-size:14px}
 .owntry summary{cursor:pointer;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .owntry summary:hover{color:var(--ink)}
-.landlinks{display:flex;gap:16px;font-size:13px;color:var(--muted)}
+.faq h3{font-size:14px;margin:14px 0 2px}
+.faq p{margin:0;color:var(--muted);line-height:1.5}
+.landlinks{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
 .authwrap .form{display:flex;align-items:center;justify-content:center;padding:40px;position:sticky;top:0;height:100vh}
 .authcard{width:100%;max-width:380px}
 .authcard h2{font:650 26px Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px}

@@ -67,6 +67,12 @@ h3{font-size:16px;margin:20px 0 4px}
 @media (prefers-color-scheme: dark){ .maker .note.err{color:#ff8a8a} }
 @media (max-width:560px){ .maker{grid-template-columns:1fr} }
 .final{text-align:center;padding:12px 0}
+.picks{padding-left:20px;margin:0 0 8px}
+.picks li{margin:6px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px;line-height:1.5}
+th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+@media (max-width:640px){ table{min-width:0} thead{display:none} tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)} th,td{display:block;border:0;padding:0 0 4px} }
 .foot{max-width:860px;margin:0 auto;padding:24px 16px 48px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 .foot nav{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:12px}
 .foot nav a{color:var(--muted)}
