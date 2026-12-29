@@ -22,6 +22,8 @@ const GAMES = [
   {id:"framed", name:"Framed", sym:"F", color:"#5b5b66", by:"framed.wtf", url:"https://framed.wtf/"},
   {id:"nerdle", name:"Nerdle", sym:"N", color:"#7d4fb0", by:"nerdlegame.com", url:"https://www.nerdlegame.com/"},
   {id:"hollowchess", name:"Hollow Chess", sym:"Hc", color:"#1f7a72", by:"hollowchess.com", url:"https://hollowchess.com/#daily"},
+  // "save" is the button on the game's own site that opens Mindclub with the result filled in (see #log= in app.js).
+  {id:"foldcalljam", name:"Fold Call or Jam", sym:"Fj", color:"#2f7d4f", by:"foldcalljam.com", url:"https://foldcalljam.com/", save:"Save to Mindclub"},
   // Score-attack games with no daily puzzle and no share text: you type your score ("typed" is the example).
   // Your best run of the day counts, ranked against friends who played the same mode that day.
   {id:"puzzlerush", name:"Puzzle Rush", sym:"Pr", color:"#5d9948", by:"Chess.com", url:"https://www.chess.com/puzzles/rush", typed:"Puzzle Rush 5 min 36"},
@@ -125,6 +127,12 @@ function parse(raw){
     const clean = !!m[2], secs = +m[3]*60 + +m[4];
     return {game:"hollowchess", puzzle:m[1], label:`${m[3]}:${m[4]}${clean ? " · first try" : ""}`, score:(clean ? 0 : 100000) + secs};
   }
+  // Fold Call or Jam's hand of the day (foldcalljam.com, src/drills/daily.ts shareText). One real poker hand, one
+  // decision: you made the move the real player made, or you didn't, so everyone who matched ties for first.
+  if(m = t.match(/Fold Call Jam №\s*(\d+)\s*(✅|❌)/u)){
+    return m[2] === "✅" ? {game:"foldcalljam", puzzle:m[1], label:"Matched", score:0}
+                        : {game:"foldcalljam", puzzle:m[1], label:"No match", score:FAIL};
+  }
   // Nerdle classic only: mini, micro, speed, binerdle and Instant shares start differently.
   if(m = t.match(/(?:^|\n)\s*nerdlegame (\d+) ([1-6X])\/6/i)){
     const n = m[2].toUpperCase();
@@ -166,6 +174,7 @@ function parse(raw){
 const EPOCH = { wordle: "2021-06-19", connections: "2023-06-11", strands: "2024-03-03", krillion: "2026-07-15",
   quordle: "2022-01-24", octordle: "2022-01-24", waffle: "2022-01-21", worldle: "2022-01-21",
   framed: "2022-03-11", nerdle: "2022-01-19",
+  foldcalljam: "2026-06-30",   // No. 1 = 1 Jul 2026 (EPOCH in its daily.ts), new one at local midnight
   hollowchess: "2026-11-20" };   // Hollow Chess: Daily #1 = 21 Nov 2026 (DAILY_EPOCH in its main.js), new one at 00:00 UTC
 // Games whose new puzzle comes out at 00:00 UTC: their puzzle number is a UTC date, not a local one.
 const UTC_DAY = { hollowchess: true };

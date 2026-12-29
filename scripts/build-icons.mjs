@@ -7,7 +7,7 @@ const ICON = {
   warmup:"timer", wordle:"grid-3x3", connections:"layout-grid", strands:"waypoints", mini:"pencil-line", queens:"crown", tango:"sun-moon",
   zip:"route", pips:"dice-5", pinpoint:"crosshair", crossclimb:"mountain", minisudoku:"grid-2x2", krillion:"shrimp", quordle:"columns-2",
   octordle:"columns-4", waffle:"hash", worldle:"map", globle:"globe", framed:"clapperboard", nerdle:"calculator", hollowchess:"chess-pawn",
-  puzzlerush:"zap", zetamac:"divide",
+  puzzlerush:"zap", zetamac:"divide", foldcalljam:"club",
   // words
   spellingbee:"hexagon", squaredle:"square-dashed", raddle:"arrow-down-up", letterboxed:"box", contexto:"message-circle", semantle:"brain",
   minutecryptic:"clock", weaver:"shuffle", celltower:"building", alphaguess:"arrow-down-a-z", squareword:"square-pen", crosshare:"share-2",

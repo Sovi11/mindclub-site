@@ -1,6 +1,6 @@
 # Mindclub
 
-> Mindclub (https://mindclub.in/) is a website for people who play daily puzzles with friends. You log your results from 22 games, including Wordle, Connections and LinkedIn's Queens, and see which friend won each one. A friend's score stays hidden until you've played the same puzzle.
+> Mindclub (https://mindclub.in/) is a website for people who play daily puzzles with friends. You log your results from 23 games, including Wordle, Connections and LinkedIn's Queens, and see which friend won each one. A friend's score stays hidden until you've played the same puzzle.
 
 - Logging: paste the game's Share text, type the score (Puzzle Rush, Zetamac), or use the Chrome extension, which logs it when you tap Share.
 - Friends: follow people by @handle. Each puzzle has a ranked board, and there is a weekly leaderboard across all games.
@@ -13,7 +13,7 @@
 
 - [How to compare Wordle, Connections and Queens scores with friends](https://mindclub.in/compare-scores/): group chat, the NYT Games leaderboard, LinkedIn's leaderboard and Mindclub, side by side
 - [Games like Wordle](https://mindclub.in/games-like-wordle/): daily puzzles sorted by what you like
-- [Daily games list](https://mindclub.in/games/): 95 daily games from many makers, by category
+- [Daily games list](https://mindclub.in/games/): 96 daily games from many makers, by category
 
 ## Games Mindclub logs
 
@@ -37,6 +37,7 @@
 - [Framed](https://mindclub.in/framed/): Name the movie from up to six frames. Ranking: Fewer frames rank higher. A miss ranks below every solve.
 - [Nerdle](https://mindclub.in/nerdle/): Guess the hidden maths equation in six tries. Ranking: Fewer guesses rank higher. A miss ranks below every solve.
 - [Hollow Chess](https://mindclub.in/hollowchess/): Solve the daily puzzle from Hollow Chess, the chess variant where you can move the board's squares. Ranking: A first-try solve ranks first, then the faster time.
+- [Fold Call or Jam](https://mindclub.in/foldcalljam/): Fold, call or raise in one real poker hand, then see what the player at the table did. Ranking: Making the same move as the real player ranks first. Any other move counts as a miss.
 - [Chess.com Puzzle Rush](https://mindclub.in/puzzlerush/): Solve as many chess puzzles as you can against the clock on Chess.com, in 3 minutes, 5 minutes or Survival. Ranking: Your best run of the day counts, and more puzzles rank higher. You're only ranked against friends who played the same mode that day.
 - [Zetamac](https://mindclub.in/zetamac/): Answer as many quick arithmetic problems as you can in two minutes, the mental maths drill traders use. Ranking: Your best run of the day counts, and more correct answers rank higher. You're only ranked against friends who played the same length that day (120 seconds by default).
 

@@ -3,7 +3,7 @@
 // game's own share code where noted. They pin the parser and the puzzle-number calendars.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 
 const ctx = vm.createContext({});
@@ -107,6 +107,17 @@ test("Hollow Chess", () => {
   assert.equal(dateOf("Hollow Chess Daily #4: solved in 1:00."), "2026-11-24");
 });
 
+test("Fold Call or Jam", () => {
+  // Text built exactly as foldcalljam.com's shareText() writes it.
+  const hit = "♠ Fold Call Jam №182 ✅ matched the table (62% agreed with me)\nhttps://foldcalljam.com";
+  const miss = "♠ Fold Call Jam №182 ❌ went my own way\nhttps://foldcalljam.com";
+  assert.deepEqual(p(hit), { game: "foldcalljam", label: "Matched", score: 0, puzzle: "182", date: null });
+  assert.deepEqual(p(miss), { game: "foldcalljam", label: "No match", score: FAIL, puzzle: "182", date: null });
+  assert.equal(parse("Fold Call or Jam: play the hand of the day at https://foldcalljam.com"), null);
+  assert.equal(dateOf(hit), "2026-12-29");
+  assert.equal(dateOf("♠ Fold Call Jam №1 ✅ matched the table"), "2026-07-01");
+});
+
 test("the Mini keeps its printed date as the puzzle, and reads h:mm:ss", () => {
   assert.deepEqual(p("I solved the 1/3/2024 New York Times Mini Crossword in 0:49!"),
     { game: "mini", label: "0:49", score: 49, puzzle: "2024-01-03", date: "2024-01-03" });
@@ -151,4 +162,16 @@ test("score-attack games use the day and mode as the puzzle", () => {
   assert.equal(forDay(parse("Zetamac 62"), "2026-12-14").puzzle, "2026-12-14 120s");
   assert.equal(forDay(parse("Puzzle Rush 3 min 20"), "2026-12-14").puzzle, "2026-12-14 3min");
   assert.equal(forDay(parse("Wordle 1,606 3/6"), "2026-12-14").puzzle, "1606", "other games keep their number");
+});
+
+// The database refuses games and scores it doesn't know, so its newest rule has to keep up with parser.js.
+test("the newest check_result accepts every game, and the poker hand's scores", () => {
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  const sql = readdirSync(dir).sort().map(f => readFileSync(new URL(f, dir), "utf8")).filter(s => /function private\.check_result\(\)/.test(s)).at(-1);
+  const known = sql.match(/new\.game not in \(([\s\S]*?)\)/)[1];
+  for (const g of GAMES) {
+    assert.ok(known.includes(`'${g.id}'`), `check_result refuses ${g.id}: add a migration`);
+    assert.match(sql, new RegExp(`\\('${g.id}', -?\\d+, -?\\d+\\)`), `check_result has no score range for ${g.id}`);
+  }
+  assert.match(sql, /\('foldcalljam', 0, 0\)/);
 });

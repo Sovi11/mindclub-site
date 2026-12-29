@@ -147,6 +147,15 @@ if(urlFollow){
 if(new URLSearchParams(location.search).get("connect") === "extension"){
   local.set("mc-connect-ext", true); history.replaceState(null, "", location.pathname);
 }
+// "Save to Mindclub" on a game's own site opens #log=<its share text>. It only fills in the log box: nothing is saved
+// until they tap Save. Kept until signed in, like a result from the landing demo.
+let linkedResult = "";
+if(location.hash.startsWith("#log=")){
+  try { linkedResult = decodeURIComponent(location.hash.slice(5)).slice(0, 1000); } catch(e) {}
+  if(!parse(linkedResult)) linkedResult = "";
+  if(linkedResult) local.set("mc-demo-paste", linkedResult);
+  history.replaceState(null, "", location.pathname);
+}
 // The "Turn off challenge emails" link in a challenge email. Kept until signed in.
 if(new URLSearchParams(location.search).get("emails") === "off"){
   local.set("mc-emails-off", true); history.replaceState(null, "", location.pathname);
@@ -204,6 +213,10 @@ function showAuth(){
   if(!h && local.get("mc-connect-ext")){
     $("joinBadge").hidden = false;
     $("joinBadge").textContent = "Last step for the extension: sign in, or tap Try it now, and it connects itself.";
+  }
+  if(!h && linkedResult){
+    $("heroInvite").hidden = false;
+    $("heroInvite").textContent = `Your ${G(parse(linkedResult).game).name} result is ready. Tap Try it now to save it, or sign in.`;
   }
   if(h) $("heroInvite").textContent = g ? `@${h} wants you to beat their ${g.name} today. Tap Try it now to take them on.`
                                         : `@${h} sent you their link. Tap Try it now, then follow them in one tap.`;
@@ -349,6 +362,7 @@ function render(){
   bp.classList.toggle("primary", !typed); bp.classList.toggle("ghost", !!typed);
   $("backHint").textContent = typed
     ? (p.game === "zetamac" && extState() === "connected" ? "The extension logs your score when the game ends. Or type it:" : "Type your score to log it.")
+    : p && G(p.game).save ? `Tap ${G(p.game).save} under your result. Or copy the result and paste it here.`
     : extState() === "connected"
     ? "Tap Share in the game. The extension logs it."
     : autoOn() ? "Tap Share in the game. It logs itself when you come back to this tab."
@@ -419,7 +433,7 @@ function render(){
           ${mine && g.id === demo ? `<div class="demonote">That's how it works with real friends: their score shows once you've played too.
             <span><button class="linkbtn" data-view="people">Find friends</button> · <button class="linkbtn" data-act="copylink">Copy your link</button> · <button class="linkbtn" data-act="hidedemo">Hide demo</button></span></div>` : ""}
         </div>
-        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button>${S.mine.filter(r => r.game === g.id && r.score != null).length > 1 ? `<button class="linkbtn" data-prog="${g.id}">Your progress</button>` : ""}${g.own ? "" : `<button class="linkbtn" data-act="log"${g.typed ? ` data-typed="${g.id}"` : ""}>Change</button>`}<button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
+        ${mine ? `<div class="cardfoot quiet"><button class="linkbtn strong" data-share="${g.id}">Share</button><button class="linkbtn" data-challenge="${g.id}">Challenge followers</button>${!NO_TREND.has(g.id) && S.mine.filter(r => r.game === g.id && r.score != null).length > 1 ? `<button class="linkbtn" data-prog="${g.id}">Your progress</button>` : ""}${g.own ? "" : `<button class="linkbtn" data-act="log"${g.typed ? ` data-typed="${g.id}"` : ""}>Change</button>`}<button class="linkbtn" data-remove="${g.id}|${today}">Remove</button></div>`
                : g.own ? "" : `<div class="cardfoot">${g.typed ? `<button class="btn ghost" data-act="log" data-typed="${g.id}">Type your score</button>` : `<button class="btn ghost" data-act="log">Paste result</button>`}<button class="btn ghost" data-played="${g.id}">I played, no score</button></div>`}
       </div>
     </article>`;
@@ -1102,6 +1116,8 @@ const UNITS = { krillion:"pts", waffle:"stars", connections:"mistakes", strands:
   warmup:"seconds", wordle:"guesses", worldle:"guesses", nerdle:"guesses", pinpoint:"guesses", globle:"guesses", quordle:"guesses", octordle:"guesses" };
 // What a failed puzzle counts as, so failing more never looks like improving. Quordle and Octordle have no fair number: left out.
 const FAIL_AS = { wordle:7, worldle:7, nerdle:7, framed:7, connections:4, waffle:0 };
+// One yes or no a day: nothing to draw as a trend.
+const NO_TREND = new Set(["foldcalljam"]);
 let progGame = null, progMode = null;
 
 // Runs of different lengths or levels aren't comparable, so each gets its own chart.
@@ -1150,7 +1166,7 @@ function progTicks(lo, hi, timed){
 }
 
 function renderProgress(){
-  const scored = S.mine.filter(r => r.score != null && G(r.game)), count = {};
+  const scored = S.mine.filter(r => r.score != null && G(r.game) && !NO_TREND.has(r.game)), count = {};
   scored.forEach(r => count[r.game] = (count[r.game] || 0) + 1);
   const games = Object.keys(count).sort((a,b) => count[b] - count[a]);
   $("progPanel").hidden = !games.length;
@@ -1454,6 +1470,7 @@ function demoFriend(p, dir){
                      return v >= FAIL ? { label: "Failed", score: FAIL } : { label: `Score ${v}`, score: v }; }
     case "pips": { const lvl = Math.floor(s / 100000), t = scale(s % 100000);
                    return { label: `${p.label.split(" ")[0]} ${mmss(t)}`, score: lvl * 100000 + t }; }
+    case "foldcalljam": return dir < 0 ? { label: "Matched", score: 0 } : { label: "No match", score: FAIL };
     case "hollowchess": { const clean = s < 100000, t = scale(s % 100000);
                           return { label: mmss(t) + (clean ? " · first try" : ""), score: (clean ? 0 : 100000) + t }; }
     default: { const t = scale(s); return { label: mmss(t), score: t }; }   // the Mini, Queens, Tango, Zip, Crossclimb, Mini Sudoku
@@ -1501,6 +1518,7 @@ $("demoCard").addEventListener("click", e => {
     signInGuest();
   }
 });
+if(linkedResult) $("demoPaste").value = linkedResult;
 renderDemo();
 $("keyHint").textContent = KEYV;
 if(TOUCH){

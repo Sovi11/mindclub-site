@@ -34,6 +34,7 @@ const ABOUT = {
   framed:      ["Fewer frames rank higher. A miss ranks below every solve.", "Framed"],
   nerdle:      ["Fewer guesses rank higher. A miss ranks below every solve.", "Nerdle"],
   hollowchess: ["A first-try solve ranks first, then the faster time.", "Hollow Chess"],
+  foldcalljam: ["Making the same move as the real player ranks first. Any other move counts as a miss.", "Fold Call or Jam"],
   puzzlerush:  ["Your best run of the day counts, and more puzzles rank higher. You're only ranked against friends who played the same mode that day.", "Chess.com Puzzle Rush"],
   zetamac:     ["Your best run of the day counts, and more correct answers rank higher. You're only ranked against friends who played the same length that day (120 seconds by default).", "Zetamac"],
 };
@@ -93,6 +94,7 @@ function gamePage(g){
     [`What is ${long}?`, `${what} You play it at ${new URL(g.url).hostname.replace(/^www\./, "")}, and you can log your result in Mindclub to compare it with friends.`],
     [`How do I compare ${long} scores with friends?`, g.typed
       ? `Play ${long}, then type your score into Mindclub, like "${g.typed}".${g.id === "zetamac" ? " With the Mindclub Chrome extension, your Zetamac score logs itself when the game ends." : ""} Follow your friends by their @handle and you'll see who had the best run today.`
+      : g.save ? `Play ${long}, then tap ${g.save} under your result. Mindclub opens with it filled in, and you tap Save. Follow your friends by their @handle and you'll see a ranked board for every puzzle you both played.`
       : `Play ${long}, tap its Share button, and paste the result into Mindclub, or install the Mindclub Chrome extension and it logs the result for you. Follow your friends by their @handle and you'll see a ranked board for every puzzle you both played.`],
     [`Will I see my friends' ${long} answers before I play?`, `No. A friend's score stays hidden until you've logged the same puzzle yourself, so nobody spoils it for you.`],
     [`How does Mindclub rank ${long}?`, rank],
@@ -119,6 +121,7 @@ function gamePage(g){
   <ol class="steps">
     <li><b>Play ${esc(g.name)}</b> as usual${g.by ? ` on ${esc(g.by)}` : ""}.</li>
     <li><b>Log your result.</b> ${g.typed ? `Type your score into Mindclub, like <code>${esc(g.typed)}</code>.${g.id === "zetamac" ? " Or let the Chrome extension log it when the game ends." : ""}`
+      : g.save ? `Tap ${g.save} under your result. Mindclub opens with it filled in.`
       : "Tap Share in the game and paste it into Mindclub, or let the Chrome extension log it when you tap Share."}</li>
     <li><b>See who won.</b> Follow friends by @handle. Each puzzle gets a ranked board, and there's a weekly leaderboard across every game.</li>
   </ol>

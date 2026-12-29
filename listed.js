@@ -40,6 +40,7 @@ const LOGGED_INFO = {
   framed:      ["screen", "Name the movie from up to six frames."],
   nerdle:      ["logic", "Guess the hidden maths equation in six tries."],
   hollowchess: ["chess", "Solve the daily puzzle from Hollow Chess, the chess variant where you can move the board's squares."],
+  foldcalljam: ["chess", "Fold, call or raise in one real poker hand, then see what the player at the table did."],
   puzzlerush:  ["chess", "Solve as many chess puzzles as you can against the clock on Chess.com, in 3 minutes, 5 minutes or Survival."],
   zetamac:     ["logic", "Answer as many quick arithmetic problems as you can in two minutes, the mental maths drill traders use."],
 };
